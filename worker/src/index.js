@@ -1,7 +1,7 @@
 import { hmacSha256Hex, sha256Hex, timingSafeEqual, verifyGitHubSignature } from './security.js';
 import { classifyComment, formTimingLooksHuman, isAllowedOrigin, validEmail, validSlug } from './policy.js';
 import { canTransitionComment, isCommentStatus, moderationListParams, parseCookies } from './moderation.js';
-import { buildButtondownSubscriberPayload, buttondownErrorStatus } from './buttondown.js';
+import { buildButtondownSubscriberPayload, createButtondownSubscriber } from './buttondown.js';
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
   status,
@@ -201,6 +201,26 @@ function emailProvider(env) {
   return null;
 }
 
+// Global, D1-backed budget for Buttondown firewall-bypass retries. The
+// conditional INSERT reserves a slot atomically, so concurrent signups
+// cannot exceed four bypass attempts in any rolling hour (below
+// Buttondown's five/hour/newsletter limit).
+async function reserveButtondownBypass(env) {
+  const timestamp = now();
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const result = await env.DB.prepare(
+    `INSERT INTO rate_limit_events (id, bucket, ip_hash, created_at)
+     SELECT ?, 'buttondown_firewall_bypass', 'global', ?
+     WHERE (SELECT COUNT(*) FROM rate_limit_events
+            WHERE bucket = 'buttondown_firewall_bypass' AND ip_hash = 'global'
+              AND created_at >= ?) < 4`,
+  ).bind(id('rate'), timestamp, since).run();
+  await env.DB.prepare(
+    "DELETE FROM rate_limit_events WHERE bucket = 'buttondown_firewall_bypass' AND created_at < ?",
+  ).bind(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()).run();
+  return Number(result?.meta?.changes || 0) === 1;
+}
+
 async function syncSubscriberToProvider(env, email, source, request) {
   const provider = emailProvider(env);
   if (!provider) return { provider: null, status: 'not_configured', confirmationEmailSent: false };
@@ -210,21 +230,19 @@ async function syncSubscriberToProvider(env, email, source, request) {
       const siteUrl = env.SITE_URL || 'https://vuvankhanh.pages.dev';
       let referrerUrl = '';
       try { referrerUrl = new URL(source || '/', siteUrl).toString(); } catch { referrerUrl = siteUrl; }
-      response = await fetch('https://api.buttondown.com/v1/subscribers', {
-        method: 'POST',
-        headers: {
-          authorization: `Token ${env.BUTTONDOWN_API_KEY}`,
-          'content-type': 'application/json',
-          'x-buttondown-collision-behavior': 'add',
-        },
-        body: JSON.stringify(buildButtondownSubscriberPayload({
-          email,
-          source,
-          ipAddress: request?.headers.get('cf-connecting-ip') || '',
-          referrerUrl,
-          tagsEnabled: String(env.BUTTONDOWN_TAGS_ENABLED || '').toLowerCase() === 'true',
-        })),
+      const payload = buildButtondownSubscriberPayload({
+        email,
+        source,
+        ipAddress: request?.headers.get('cf-connecting-ip') || '',
+        referrerUrl,
+        tagsEnabled: false,
       });
+      const sync = await createButtondownSubscriber({
+        apiKey: env.BUTTONDOWN_API_KEY,
+        payload,
+        reserveBypass: () => reserveButtondownBypass(env),
+      });
+      return { provider, ...sync };
     } else {
       response = await fetch('https://api.brevo.com/v3/contacts/doubleOptinConfirmation', {
         method: 'POST',
@@ -238,10 +256,7 @@ async function syncSubscriberToProvider(env, email, source, request) {
       });
     }
     if (!response.ok) {
-      const data = await response.json().catch(() => null);
-      const status = provider === 'buttondown'
-        ? buttondownErrorStatus(response.status, data)
-        : `error_${response.status}`;
+      const status = `error_${response.status}`;
       return { provider, status, confirmationEmailSent: false };
     }
     return { provider, status: 'pending_confirmation', confirmationEmailSent: true };
