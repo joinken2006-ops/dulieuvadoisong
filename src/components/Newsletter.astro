@@ -5,38 +5,55 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 <section class="card" aria-labelledby="newsletter-title">
   <p class="eyebrow">Thư gửi bạn đọc</p>
   <h2 id="newsletter-title">Nhận bài mới qua email</h2>
-  <p class="muted">Không spam. Chỉ gửi khi có bài hoặc chuỗi bài mới đáng đọc.</p>
+  <p class="muted">Chỉ gửi khi có bài hoặc chuỗi bài mới đáng đọc, không gửi thư quảng cáo hằng ngày. Email đăng ký được ghi nhận trước; thư xác nhận sẽ được gửi khi dịch vụ email chính thức được kết nối.</p>
   <form class="form-row" data-newsletter-form data-api-base={apiBase}>
-    <label class="skip-link" for="newsletter-email">Email</label>
-    <input id="newsletter-email" name="email" type="email" autocomplete="email" placeholder="ban@example.com" required />
-    <button class="button" type="submit">Đăng ký</button>
+    <label><span class="visually-hidden">Email</span><input name="email" type="email" autocomplete="email" placeholder="ban@example.com" required /></label>
+    <label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <input type="hidden" name="formStartedAt" value="" />
+    <button class="button" type="submit">Đăng ký nhận bài mới</button>
   </form>
-  {turnstileKey && <div class="cf-turnstile" data-sitekey={turnstileKey}></div>}
+  {turnstileKey && <div class="cf-turnstile" data-sitekey={turnstileKey} data-action="newsletter"></div>}
   <p class="muted" data-newsletter-status aria-live="polite"></p>
 </section>
 <script>
-  const form = document.querySelector<HTMLFormElement>('[data-newsletter-form]');
-  form?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const status = document.querySelector('[data-newsletter-status]');
-    const apiBase = form.getAttribute('data-api-base');
-    const email = new FormData(form).get('email');
-    if (!apiBase) {
-      if (status) status.textContent = 'Bản local chưa kết nối API đăng ký. Khi deploy Worker, đặt PUBLIC_API_BASE_URL để bật tính năng này.';
-      return;
-    }
-    if (status) status.textContent = 'Đang đăng ký…';
-    try {
-      const response = await fetch(`${apiBase.replace(/\/$/, '')}/api/subscribers`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, source: location.pathname }),
-      });
-      if (!response.ok) throw new Error('Đăng ký chưa thành công');
-      if (status) status.textContent = 'Đã ghi nhận. Hãy kiểm tra email để xác nhận khi hệ thống gửi thư được bật.';
-      form.reset();
-    } catch {
-      if (status) status.textContent = 'Chưa đăng ký được. Vui lòng thử lại sau.';
-    }
+  document.querySelectorAll<HTMLFormElement>('[data-newsletter-form]').forEach((form) => {
+    const section = form.closest('section');
+    const status = section?.querySelector('[data-newsletter-status]');
+    const started = form.querySelector<HTMLInputElement>('[name="formStartedAt"]');
+    if (started) started.value = String(Date.now());
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const apiBase = form.getAttribute('data-api-base')?.replace(/\/$/, '');
+      if (!apiBase) {
+        if (status) status.textContent = 'Chưa kết nối hệ thống đăng ký email.';
+        return;
+      }
+      const payload = Object.fromEntries(new FormData(form).entries());
+      const widget = section?.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]');
+      payload.turnstileToken = widget?.value || '';
+      payload.source = location.pathname;
+      if (status) status.textContent = 'Đang đăng ký…';
+      try {
+        const response = await fetch(`${apiBase}/api/subscribers`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Chưa đăng ký được.');
+        if (status) status.textContent = data.emailConfirmationSent
+          ? 'Đã ghi nhận. Hãy kiểm tra hộp thư và bấm xác nhận đăng ký.'
+          : data.status === 'confirmed'
+            ? 'Email này đã được xác nhận đăng ký trước đó.'
+            : 'Đã ghi nhận email. Thư xác nhận sẽ được gửi khi dịch vụ email chính thức được kết nối.';
+        form.reset();
+        if (started) started.value = String(Date.now());
+        (window as any).turnstile?.reset?.();
+      } catch (error) {
+        if (status) status.textContent = error instanceof Error ? error.message : 'Chưa đăng ký được. Vui lòng thử lại sau.';
+        (window as any).turnstile?.reset?.();
+      }
+    });
   });
 </script>

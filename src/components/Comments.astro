@@ -6,15 +6,17 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 <section class="card" aria-labelledby="comments-title" data-comments data-slug={slug} data-api-base={apiBase}>
   <p class="eyebrow">Thảo luận</p>
   <h2 id="comments-title">Bình luận</h2>
-  <p class="muted">Bình luận đầu tiên và bình luận chứa liên kết sẽ chờ kiểm duyệt. Đọc <a href="/comment-policy/">quy tắc bình luận</a> trước khi gửi.</p>
+  <p class="muted">Bình luận sạch sẽ hiện ngay. Bình luận chứa liên kết, thông tin liên hệ hoặc dấu hiệu spam sẽ chờ kiểm duyệt. Đọc <a href="/comment-policy/">quy tắc bình luận</a> trước khi gửi.</p>
   <div data-comment-list><p class="muted">Đang tải bình luận…</p></div>
   <form data-comment-form>
     <div class="grid two">
       <label>Tên hiển thị<input name="authorName" maxlength="80" required autocomplete="name" /></label>
       <label>Email (không hiển thị công khai)<input name="authorEmail" type="email" maxlength="160" autocomplete="email" /></label>
     </div>
-    <label style="margin-top:1rem">Nội dung<textarea name="body" rows="5" maxlength="4000" required placeholder="Bạn đồng ý hay phản biện điểm nào? Nếu có số liệu, hãy dẫn nguồn."></textarea></label>
-    {turnstileKey && <div class="cf-turnstile" data-sitekey={turnstileKey}></div>}
+    <label style="margin-top:1rem">Nội dung<textarea name="body" rows="5" maxlength="4000" required placeholder="Bạn đồng ý hay phản biện điểm nào? Nếu có số liệu, hãy nêu tên nguồn."></textarea></label>
+    <label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <input type="hidden" name="formStartedAt" value="" />
+    {turnstileKey && <div class="cf-turnstile" data-sitekey={turnstileKey} data-action="comment"></div>}
     <button class="button" type="submit" style="margin-top:1rem">Gửi bình luận</button>
     <p class="muted" data-comment-status aria-live="polite"></p>
   </form>
@@ -25,6 +27,9 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
   const slug = root?.getAttribute('data-slug') || '';
   const list = root?.querySelector('[data-comment-list]');
   const status = root?.querySelector('[data-comment-status]');
+  const form = root?.querySelector<HTMLFormElement>('[data-comment-form]');
+  const started = form?.querySelector<HTMLInputElement>('[name="formStartedAt"]');
+  if (started) started.value = String(Date.now());
 
   function escapeHtml(value: unknown) {
     return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' } as Record<string, string>)[char]);
@@ -33,14 +38,15 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
   async function loadComments() {
     if (!list) return;
     if (!apiBase) {
-      list.innerHTML = '<p class="muted">Bản local chưa kết nối Worker/D1 nên chưa tải bình luận thật.</p>';
+      list.innerHTML = '<p class="muted">Chưa kết nối hệ thống bình luận.</p>';
       return;
     }
     try {
       const response = await fetch(`${apiBase}/api/comments?postSlug=${encodeURIComponent(slug)}`);
+      if (!response.ok) throw new Error('failed');
       const data = await response.json();
       if (!data.comments?.length) {
-        list.innerHTML = '<p class="muted">Chưa có bình luận được duyệt.</p>';
+        list.innerHTML = '<p class="muted">Chưa có bình luận. Bạn có thể là người mở đầu cuộc thảo luận.</p>';
         return;
       }
       list.innerHTML = data.comments.map((comment: any) => `
@@ -54,15 +60,16 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
     }
   }
 
-  root?.querySelector('[data-comment-form]')?.addEventListener('submit', async (event) => {
+  form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const form = event.currentTarget as HTMLFormElement;
     if (!apiBase) {
-      if (status) status.textContent = 'Bản local chưa kết nối API. Bình luận chưa được gửi.';
+      if (status) status.textContent = 'Chưa kết nối hệ thống bình luận.';
       return;
     }
     const payload = Object.fromEntries(new FormData(form).entries());
     payload.postSlug = slug;
+    payload.turnstileToken = String(payload['cf-turnstile-response'] || '');
+    delete payload['cf-turnstile-response'];
     if (status) status.textContent = 'Đang gửi…';
     try {
       const response = await fetch(`${apiBase}/api/comments`, {
@@ -70,11 +77,18 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!response.ok) throw new Error('failed');
-      if (status) status.textContent = 'Đã nhận bình luận. Bình luận sẽ hiển thị sau khi được duyệt.';
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Chưa gửi được bình luận.');
+      if (status) status.textContent = data.comment?.status === 'approved'
+        ? 'Đã đăng bình luận.'
+        : 'Đã nhận bình luận. Nội dung này đang chờ kiểm duyệt.';
       form.reset();
-    } catch {
-      if (status) status.textContent = 'Chưa gửi được bình luận. Vui lòng thử lại sau.';
+      if (started) started.value = String(Date.now());
+      (window as any).turnstile?.reset?.();
+      await loadComments();
+    } catch (error) {
+      if (status) status.textContent = error instanceof Error ? error.message : 'Chưa gửi được bình luận. Vui lòng thử lại sau.';
+      (window as any).turnstile?.reset?.();
     }
   });
 

@@ -116,3 +116,19 @@ Header `X-Signature: sha256=<HMAC hex>` dùng `INTERNAL_WEBHOOK_SECRET`. Bên nh
 - Không public email bình luận.
 - Sao lưu D1 và export Git định kỳ.
 - Không coi trang `/admin` hiện tại là đã có đăng nhập; đó là prototype local.
+
+## Production comments + email foundation (2026-12-30)
+
+- Website: `https://vuvankhanh.pages.dev`
+- API Worker: `https://vuvankhanh-api.joinken2006.workers.dev`
+- D1: `vuvankhanh-site` (`c03540b4-c67b-4c11-910e-011fc4961ae8`)
+- Turnstile widget is bound to `vuvankhanh.pages.dev` (including Pages preview subdomains); the secret exists only as a Worker secret.
+- CORS allows the production origin and `https://*.vuvankhanh.pages.dev` preview origins. Public POST endpoints also require an allowed `Origin`.
+- Anti-spam layers: Turnstile, honeypot, minimum form-fill time, D1 rate limits by salted IP hash, duplicate detection, and content classification.
+- Clean comments are approved immediately. Comments with links, contact details, spam keywords, repeated characters, or excessive caps stay `pending` and are not returned by the public API.
+- Moderation path for now: join asks Muse to list/approve/reject/hide pending or abusive comments; Muse can do that through the connected Cloudflare D1 API without exposing an admin token in chat or frontend. A self-service moderation page should be added later behind Cloudflare Access or GitHub OAuth; do not publish `ADMIN_API_TOKEN`.
+- Email signups are stored in D1 as `pending`. Until an email provider is connected, no confirmation email is sent and the UI says so.
+- Provider-ready paths:
+  - Buttondown: set Worker secret `BUTTONDOWN_API_KEY`. New signups are sent to Buttondown, which sends its double-opt-in confirmation email.
+  - Brevo: set Worker secrets `BREVO_API_KEY`, `BREVO_LIST_ID`, and `BREVO_DOI_TEMPLATE_ID`. New signups use Brevo's double-opt-in endpoint.
+- Local confirm/unsubscribe token endpoints exist for a future custom sender. Only token hashes are stored; raw tokens must be generated at send time and never logged or returned by the signup API.

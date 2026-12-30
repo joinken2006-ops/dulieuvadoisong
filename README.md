@@ -1,8 +1,8 @@
-# Dữ liệu & Đời sống
+# Góc viết Vũ Văn Khánh
 
 MVP website **góc viết cá nhân** về kinh tế, xã hội và đời sống. Đây không phải trang tin tức và không phải hệ thống tổng hợp báo chí.
 
-Kiến trúc: **Astro static + Git content + Cloudflare Pages + Workers API + D1 + R2 + MCP local cho Muse**.
+Kiến trúc: **Astro static + Git content + Cloudflare Pages + Workers API + D1 + Turnstile + MCP local cho Muse**. R2 là tùy chọn, chưa bind production.
 
 ## Đã có trong MVP
 
@@ -11,7 +11,7 @@ Kiến trúc: **Astro static + Git content + Cloudflare Pages + Workers API + D1
 - Trang giới thiệu, chính sách bình luận, bản quyền/DMCA, quyền riêng tư, 404.
 - SEO cơ bản: canonical, Open Graph, JSON-LD, sitemap, RSS, robots.txt.
 - Cấu hình tùy biến tại `src/config/site.json`: tên trang, khẩu hiệu, tác giả, màu, bố cục, chuyên mục ẩn/hiện và thứ tự.
-- Trang `/admin/` prototype để thử tùy biến và xuất JSON. **Chưa có đăng nhập thật.**
+- Trang `/admin/` là Sveltia CMS, đăng nhập bằng GitHub OAuth qua Worker `vuvankhanh-cms-auth`; chạm logo 5 lần là lối tắt vào admin.
 - Worker API cho bình luận, đăng ký bản tin, settings override, kiểm duyệt, upload ảnh R2 và webhook.
 - D1 schema/migration.
 - MCP server local với draft → review → approve → publish, scoped scopes, audit log và idempotency.
@@ -102,9 +102,9 @@ MCP không tự commit, không tự deploy và không tự phê duyệt thay joi
 
 Chi tiết tools/API/webhook: [`docs/api-mcp-webhook.md`](docs/api-mcp-webhook.md).
 
-## Deploy miễn phí bằng Cloudflare Pages `*.pages.dev`
+## Deploy Cloudflare Pages `*.pages.dev`
 
-Chưa deploy trong MVP local này. Khi join sẵn sàng:
+Production hiện tại: `https://vuvankhanh.pages.dev`, Pages project `vuvankhanh`, GitHub repo `joinken2006-ops/dulieuvadoisong`. Quy trình tham khảo khi dựng lại:
 
 1. Tạo GitHub repository và push mã nguồn.
 2. Vào Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git.
@@ -117,7 +117,7 @@ Chưa deploy trong MVP local này. Khi join sẵn sàng:
    - `PUBLIC_TURNSTILE_SITE_KEY=<site-key>`
 7. Deploy. Cloudflare cấp subdomain miễn phí dạng `https://<project-name>.pages.dev`.
 
-Tên project phải còn trống trên Cloudflare. `du-lieu-doi-song.pages.dev` trong cấu hình hiện tại chỉ là placeholder, chưa kiểm tra quyền sở hữu.
+Production env đã có `SITE_URL`, `PUBLIC_API_BASE_URL`, `PUBLIC_TURNSTILE_SITE_KEY` và `NODE_VERSION=22` cho cả production/preview.
 
 ### Domain riêng
 
@@ -125,51 +125,18 @@ Tên project phải còn trống trên Cloudflare. `du-lieu-doi-song.pages.dev` 
 - Domain riêng: phải mua/gia hạn tên miền hằng năm, sau đó gắn vào Pages và cập nhật `SITE_URL`, canonical, CORS, Turnstile hostname.
 - Không cần mua domain ngay để kiểm chứng nội dung và giao diện.
 
-## Deploy Worker API + D1 + R2
+## Worker API + D1 + Turnstile production
 
-Cài Wrangler qua devDependencies và đăng nhập bằng tài khoản của join:
-
-```bash
-npx wrangler login
-npx wrangler d1 create du-lieu-doi-song
-npx wrangler r2 bucket create du-lieu-doi-song-media
-```
-
-Sau khi tạo D1, thay `REPLACE_WITH_D1_DATABASE_ID` trong `worker/wrangler.toml` bằng ID thật.
-
-Chạy migration:
-
-```bash
-npm run db:migrate:local
-npm run db:migrate:remote
-```
-
-Đặt secrets, không commit:
-
-```bash
-npx wrangler secret put ADMIN_API_TOKEN --config worker/wrangler.toml
-npx wrangler secret put MUSE_API_TOKEN --config worker/wrangler.toml
-npx wrangler secret put GITHUB_WEBHOOK_SECRET --config worker/wrangler.toml
-npx wrangler secret put INTERNAL_WEBHOOK_SECRET --config worker/wrangler.toml
-npx wrangler secret put TURNSTILE_SECRET_KEY --config worker/wrangler.toml
-npx wrangler secret put IP_HASH_SALT --config worker/wrangler.toml
-```
-
-Tùy chọn:
-
-```bash
-npx wrangler secret put COMMENT_WEBHOOK_URL --config worker/wrangler.toml
-npx wrangler secret put CLOUDFLARE_DEPLOY_HOOK_URL --config worker/wrangler.toml
-```
-
-Chạy thử và deploy Worker:
-
-```bash
-npm run worker:dev
-npm run worker:deploy
-```
-
-Sau deploy, cập nhật `ALLOWED_ORIGINS` trong `worker/wrangler.toml` thành domain Pages thật và domain riêng nếu có.
+- Worker: `vuvankhanh-api` tại `https://vuvankhanh-api.joinken2006.workers.dev`
+- D1: `vuvankhanh-site` (`c03540b4-c67b-4c11-910e-011fc4961ae8`), migrations `0001_init.sql` và `0002_comments_email.sql` đã áp dụng.
+- Turnstile managed widget gắn với `vuvankhanh.pages.dev`; site key là public build env, secret chỉ nằm trong Worker.
+- Bình luận sạch hiện ngay; bình luận có link/thông tin liên hệ/dấu hiệu spam chờ duyệt và không hiện công khai.
+- Kiểm duyệt hiện tại: join nhắn Muse để liệt kê/duyệt/từ chối/ẩn bình luận qua Cloudflare D1. Không đưa admin token vào chat/frontend. Trang kiểm duyệt tự phục vụ nên làm sau, bảo vệ bằng Cloudflare Access hoặc GitHub OAuth.
+- Email đăng ký được lưu `pending` trong D1. Chưa nối nhà cung cấp gửi thư nên chưa gửi email xác nhận; giao diện nói rõ điều này.
+- Bật gửi thư thật bằng một trong hai cách, nhập secret trực tiếp trong Cloudflare Worker `vuvankhanh-api` → Settings → Variables and Secrets:
+  1. Buttondown (khuyến nghị giai đoạn đầu): tạo tài khoản/newsletter, lấy API key, đặt `BUTTONDOWN_API_KEY`. Buttondown sẽ gửi thư xác nhận double-opt-in cho đăng ký mới.
+  2. Brevo: tạo list + mẫu double-opt-in, đặt `BREVO_API_KEY`, `BREVO_LIST_ID`, `BREVO_DOI_TEMPLATE_ID`.
+- Không gửi API key qua chat và không commit secret vào Git.
 
 ## Biến môi trường
 
@@ -202,14 +169,13 @@ Worker secrets:
 
 ## Bảo mật trước khi public
 
-- [ ] Bảo vệ `/admin/*` bằng Cloudflare Access hoặc GitHub OAuth.
-- [ ] Không để admin prototype public mà không có Access.
-- [ ] Bật Turnstile thật và kiểm tra hostname.
+- [x] `/admin/*` dùng GitHub OAuth qua Sveltia CMS Authenticator.
+- [x] Bật Turnstile thật cho bình luận/email.
 - [ ] Đổi mọi token mẫu/placeholder; dùng token dài, ngẫu nhiên, scoped.
 - [ ] Giới hạn `ALLOWED_ORIGINS` theo domain thật.
 - [ ] Kiểm tra D1 migration trên remote và sao lưu định kỳ.
 - [ ] Kiểm tra upload R2: loại file, dung lượng, quyền ghi.
-- [ ] Thêm rate limit Cloudflare cho POST comments/subscribers.
+- [x] Rate limit POST comments/subscribers bằng D1 theo mã băm IP.
 - [ ] Cấu hình email double-opt-in và hủy đăng ký thật.
 - [ ] Điền email liên hệ/bản quyền thật.
 - [ ] Tạo tài khoản DMCA thật nếu muốn gắn badge; không gắn badge giả.
@@ -220,10 +186,9 @@ Worker secrets:
 
 ## Giới hạn MVP
 
-- Chưa deploy, chưa tạo GitHub repo, chưa kết nối Cloudflare/D1/R2/Turnstile/DMCA.
-- Admin UI chỉ xuất JSON local; chưa ghi trực tiếp vào Git.
+- Đã deploy Pages, GitHub CMS admin, API Worker, D1 và Turnstile. R2/DMCA chưa cấu hình.
 - Settings trong D1 là override cho API; trang tĩnh vẫn build từ `src/config/site.json`. Cần sync job hoặc MCP commit để đồng bộ.
-- Newsletter mới lưu pending subscriber; chưa gửi email xác nhận/bản tin.
-- Bình luận cần Worker + D1 mới hoạt động thật; bản local hiển thị trạng thái chưa kết nối.
+- Newsletter mới lưu pending subscriber; chưa gửi email xác nhận/bản tin cho tới khi nối Buttondown hoặc Brevo.
+- Bình luận production hoạt động qua Worker + D1 + Turnstile.
 - Chưa có trình soạn thảo WYSIWYG, quản lý ảnh trực quan, tìm kiếm toàn văn hoặc phân quyền nhiều tác giả.
 - Preview draft cần branch/preview deployment riêng; Astro static hiện chỉ build bài `published`.

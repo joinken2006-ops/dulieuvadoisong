@@ -118,3 +118,7 @@ input[type="color"] { padding: .25rem; height: 46px; }
   .hero { padding-top: 2.5rem; }
   .section { padding: 2.4rem 0; }
 }
+
+.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.honeypot { position:absolute !important; left:-10000px !important; width:1px !important; height:1px !important; overflow:hidden !important; }
+.cf-turnstile { margin-top:1rem; }

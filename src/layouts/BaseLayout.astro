@@ -15,6 +15,7 @@ const pageTitle = title === siteSettings.siteName ? title : `${title} | ${siteSe
 const canonicalUrl = canonical || new URL(Astro.url.pathname, Astro.site).toString();
 const colors = siteSettings.colors;
 const layout = siteSettings.layout;
+const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': type === 'article' ? 'Article' : 'WebSite',
@@ -43,6 +44,7 @@ const jsonLd = {
     <meta property="og:image" content={new URL('/og-default.svg', Astro.site).toString()} />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    {turnstileKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
     <style define:vars={{
       primary: colors.primary,
       accent: colors.accent,

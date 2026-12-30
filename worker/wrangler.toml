@@ -1,26 +1,27 @@
-name = "du-lieu-doi-song-api"
+name = "vuvankhanh-api"
 main = "src/index.js"
 compatibility_date = "2026-12-30"
 workers_dev = true
 
 [vars]
-ALLOWED_ORIGINS = "https://du-lieu-doi-song.pages.dev,http://localhost:4321"
-SITE_URL = "https://du-lieu-doi-song.pages.dev"
+ALLOWED_ORIGINS = "https://vuvankhanh.pages.dev"
+ALLOW_PAGES_PREVIEW_ORIGINS = "true"
+SITE_URL = "https://vuvankhanh.pages.dev"
 
-# Create with: npx wrangler d1 create du-lieu-doi-song
-# Then replace database_id with the real ID returned by Cloudflare.
 [[d1_databases]]
 binding = "DB"
-database_name = "du-lieu-doi-song"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_name = "vuvankhanh-site"
+database_id = "c03540b4-c67b-4c11-910e-011fc4961ae8"
 migrations_dir = "migrations"
 
-# Create with: npx wrangler r2 bucket create du-lieu-doi-song-media
-[[r2_buckets]]
-binding = "MEDIA"
-bucket_name = "du-lieu-doi-song-media"
+# R2 is optional and not bound in production yet. The media endpoint returns 501 until MEDIA is configured.
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "vuvankhanh-media"
 
-# Secrets are set with `wrangler secret put`, never committed:
-# ADMIN_API_TOKEN, MUSE_API_TOKEN, GITHUB_WEBHOOK_SECRET,
-# INTERNAL_WEBHOOK_SECRET, TURNSTILE_SECRET_KEY, IP_HASH_SALT,
-# CLOUDFLARE_DEPLOY_HOOK_URL (optional)
+# Secrets are set in Cloudflare, never committed:
+# TURNSTILE_SECRET_KEY, IP_HASH_SALT, ADMIN_API_TOKEN, MUSE_API_TOKEN
+# Optional email provider secrets:
+# BUTTONDOWN_API_KEY
+# or BREVO_API_KEY + BREVO_LIST_ID + BREVO_DOI_TEMPLATE_ID
+# Optional: GITHUB_WEBHOOK_SECRET, INTERNAL_WEBHOOK_SECRET, COMMENT_WEBHOOK_URL

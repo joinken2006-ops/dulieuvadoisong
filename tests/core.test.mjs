@@ -50,3 +50,22 @@ test('GitHub webhook HMAC verification', async () => {
   assert.equal(await verifyGitHubSignature('secret', payload, `sha256=${signature}`), true);
   assert.equal(await verifyGitHubSignature('secret', payload, 'sha256=bad'), false);
 });
+
+import { classifyComment, formTimingLooksHuman, isAllowedOrigin } from '../worker/src/policy.js';
+
+test('comment policy approves clean text and holds links for moderation', () => {
+  assert.equal(classifyComment({ authorName: 'An', body: 'Tôi đồng ý với lập luận này.' }).status, 'approved');
+  assert.equal(classifyComment({ authorName: 'An', body: 'Xem https://example.com nhé' }).status, 'pending');
+});
+
+test('CORS origin policy only allows production and Pages previews when enabled', () => {
+  const env = { ALLOWED_ORIGINS: 'https://vuvankhanh.pages.dev', ALLOW_PAGES_PREVIEW_ORIGINS: 'true' };
+  assert.equal(isAllowedOrigin('https://vuvankhanh.pages.dev', env), true);
+  assert.equal(isAllowedOrigin('https://abc123.vuvankhanh.pages.dev', env), true);
+  assert.equal(isAllowedOrigin('https://evil.example', env), false);
+});
+
+test('form timing rejects instant bot submissions', () => {
+  assert.equal(formTimingLooksHuman(1000, 1500), false);
+  assert.equal(formTimingLooksHuman(1000, 4000), true);
+});
