@@ -1,0 +1,54 @@
+---
+const { title, url } = Astro.props;
+const encodedUrl = encodeURIComponent(url);
+const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`;
+const zaloPayload = Buffer.from(JSON.stringify({ url }), 'utf8').toString('base64');
+const zaloUrl = `https://button-share.zalo.me/share_external?d=${encodeURIComponent(zaloPayload)}`;
+---
+<div class="share-actions" data-share data-share-title={title} data-share-url={url} aria-label="Chia sẻ bài viết">
+  <span class="share-label">Chia sẻ</span>
+  <button class="share-button" type="button" data-native-share hidden>Chia sẻ…</button>
+  <a class="share-button" href={facebookUrl} target="_blank" rel="noopener noreferrer">Facebook</a>
+  <a class="share-button" href={zaloUrl} target="_blank" rel="noopener noreferrer">Zalo</a>
+  <button class="share-button" type="button" data-copy-link>Sao chép liên kết</button>
+  <span class="share-status" data-share-status aria-live="polite"></span>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-share]').forEach((root) => {
+    const title = root.dataset.shareTitle || document.title;
+    const url = root.dataset.shareUrl || window.location.href;
+    const status = root.querySelector<HTMLElement>('[data-share-status]');
+    const nativeButton = root.querySelector<HTMLButtonElement>('[data-native-share]');
+    const copyButton = root.querySelector<HTMLButtonElement>('[data-copy-link]');
+
+    if (nativeButton && 'share' in navigator) {
+      nativeButton.hidden = false;
+      nativeButton.addEventListener('click', async () => {
+        try {
+          await navigator.share({ title, url });
+          if (status) status.textContent = 'Đã mở chia sẻ.';
+        } catch {
+          // Người đọc hủy chia sẻ thì không cần báo lỗi.
+        }
+      });
+    }
+
+    copyButton?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        if (status) status.textContent = 'Đã sao chép liên kết.';
+      } catch {
+        const input = document.createElement('input');
+        input.value = url;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.append(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+        if (status) status.textContent = 'Đã sao chép liên kết.';
+      }
+    });
+  });
+</script>

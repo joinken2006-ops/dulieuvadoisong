@@ -7,12 +7,25 @@ import { siteSettings, visibleCategories } from '../lib/site';
       <strong>{siteSettings.siteName}</strong>
       <span>{siteSettings.slogan}</span>
     </a>
-    <nav class="nav" aria-label="Điều hướng chính">
-      <a href="/">Trang chủ</a>
-      <a href="/series/ai-lay-mat-dua-con-thu-hai/">Chuỗi bài</a>
-      {visibleCategories.slice(0, 3).map((category) => <a href={`/categories/${category.slug}/`}>{category.name}</a>)}
-      <a href="/about/">Giới thiệu</a>
-    </nav>
+    <div class="header-actions">
+      <nav class="nav" aria-label="Điều hướng chính">
+        <a href="/">Trang chủ</a>
+        <a href="/series/ai-lay-mat-dua-con-thu-hai/">Chuỗi bài</a>
+        {visibleCategories.slice(0, 3).map((category) => <a href={`/categories/${category.slug}/`}>{category.name}</a>)}
+        <a href="/about/">Giới thiệu</a>
+      </nav>
+      <div class="header-tools">
+        <form class="header-search" action="/search/" method="get" role="search">
+          <label class="visually-hidden" for="header-search">Tìm bài viết</label>
+          <input id="header-search" name="q" type="search" placeholder="Tìm bài viết…" autocomplete="off" />
+          <button type="submit" aria-label="Tìm kiếm">⌕</button>
+        </form>
+        <button class="control-button theme-toggle header-theme" type="button" data-theme-toggle aria-pressed="false" aria-label="Chuyển sang chế độ tối">
+          <span data-theme-icon aria-hidden="true">☾</span>
+          <span class="visually-hidden" data-theme-label>Chế độ tối</span>
+        </button>
+      </div>
+    </div>
   </div>
 </header>
 <script>

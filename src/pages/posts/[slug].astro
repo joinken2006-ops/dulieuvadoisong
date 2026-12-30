@@ -3,6 +3,9 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Comments from '../../components/Comments.astro';
 import Newsletter from '../../components/Newsletter.astro';
+import PostCard from '../../components/PostCard.astro';
+import ReaderControls from '../../components/ReaderControls.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
 import { categoryBySlug, formatDate, readingMinutes, siteSettings } from '../../lib/site';
 
 export async function getStaticPaths() {
@@ -12,42 +15,137 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content, headings } = await render(post);
 const category = categoryBySlug(post.data.category);
+const allPosts = await getCollection('posts', ({ data }) => data.status === 'published');
 const seriesPosts = post.data.series
-  ? (await getCollection('posts', ({ data }) => data.status === 'published' && data.series === post.data.series))
+  ? allPosts
+      .filter((item) => item.data.series === post.data.series)
       .sort((a, b) => (a.data.seriesOrder ?? 99) - (b.data.seriesOrder ?? 99))
   : [];
-const index = seriesPosts.findIndex((item) => item.id === post.id);
-const previous = index > 0 ? seriesPosts[index - 1] : null;
-const next = index >= 0 && index < seriesPosts.length - 1 ? seriesPosts[index + 1] : null;
+const seriesIndex = seriesPosts.findIndex((item) => item.id === post.id);
+const chronological = [...allPosts].sort((a, b) => a.data.pubDate.valueOf() - b.data.pubDate.valueOf());
+const chronologicalIndex = chronological.findIndex((item) => item.id === post.id);
+const previous = seriesPosts.length
+  ? (seriesIndex > 0 ? seriesPosts[seriesIndex - 1] : null)
+  : (chronologicalIndex > 0 ? chronological[chronologicalIndex - 1] : null);
+const next = seriesPosts.length
+  ? (seriesIndex >= 0 && seriesIndex < seriesPosts.length - 1 ? seriesPosts[seriesIndex + 1] : null)
+  : (chronologicalIndex >= 0 && chronologicalIndex < chronological.length - 1 ? chronological[chronologicalIndex + 1] : null);
+const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+const articleUrl = post.data.canonicalUrl || new URL(`/posts/${post.id}/`, Astro.site).toString();
+const related = allPosts
+  .filter((item) => item.id !== post.id)
+  .map((item) => {
+    let score = 0;
+    if (post.data.series && item.data.series === post.data.series) score += 5;
+    if (item.data.category === post.data.category) score += 3;
+    score += item.data.tags.filter((tag) => post.data.tags.includes(tag)).length * 2;
+    if (previous && item.id === previous.id) score -= 2;
+    if (next && item.id === next.id) score -= 2;
+    return { item, score };
+  })
+  .filter((entry) => entry.score > 0)
+  .sort((a, b) => b.score - a.score || b.item.data.pubDate.valueOf() - a.item.data.pubDate.valueOf())
+  .slice(0, 3)
+  .map((entry) => entry.item);
 ---
 <BaseLayout title={post.data.title} description={post.data.description} type="article" canonical={post.data.canonicalUrl}>
-  <article>
+  <div class="reading-progress" aria-hidden="true"><span data-reading-progress></span></div>
+  <article data-article>
     <header class="article-hero"><div class="narrow">
       <p class="eyebrow">{post.data.seriesLabel || category?.name}</p>
       <h1>{post.data.title}</h1>
       <p class="description">{post.data.description}</p>
       <p class="muted">Bởi {post.data.author} · Đăng {formatDate(post.data.pubDate)} · Cập nhật {formatDate(post.data.updatedDate || post.data.pubDate)} · Khoảng {readingMinutes(post.body)} phút đọc</p>
-      <p>{post.data.tags.map((tag) => <span class="pill">{tag}</span>)}</p>
+      <p class="tag-row">{post.data.tags.map((tag) => <a class="pill" href={`/search/?q=${encodeURIComponent(tag)}`}>{tag}</a>)}</p>
+      <div class="article-toolbar">
+        <ReaderControls />
+        <ShareButtons title={post.data.title} url={articleUrl} />
+      </div>
     </div></header>
 
     <div class="container article-layout">
-      <aside class="card toc" aria-label="Mục lục bài viết">
-        <strong>Trong bài này</strong>
-        <ol>{headings.filter((heading) => heading.depth === 2).map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol>
-        {post.data.series && <p><a href="/series/ai-lay-mat-dua-con-thu-hai/">← Mục lục chuỗi bài</a></p>}
+      <aside class="toc-wrap" aria-label="Mục lục bài viết">
+        <details class="card toc" data-toc>
+          <summary><strong>Trong bài này</strong><span>{tocHeadings.length} mục</span></summary>
+          <ol>
+            {tocHeadings.map((heading) => (
+              <li class={heading.depth === 3 ? 'toc-depth-3' : ''}>
+                <a href={`#${heading.slug}`} data-toc-link={heading.slug}>{heading.text}</a>
+              </li>
+            ))}
+          </ol>
+          {post.data.series && <p><a href="/series/ai-lay-mat-dua-con-thu-hai/">← Mục lục chuỗi bài</a></p>}
+        </details>
       </aside>
-      <div>
-        <div class="prose"><Content /></div>
+      <div class="article-main">
+        <div class="prose" data-article-body><Content /></div>
+        <div class="article-end-share">
+          <p><strong>Bài này hữu ích?</strong> Chia sẻ cho người đang quan tâm cùng câu hỏi.</p>
+          <ShareButtons title={post.data.title} url={articleUrl} />
+        </div>
         <div class="notice">
           <strong>Bản quyền:</strong> Bài viết thuộc về {siteSettings.copyrightHolder}. Vui lòng không đăng lại toàn văn khi chưa được phép. Trích dẫn ngắn cần ghi rõ tác giả và liên kết về bài gốc. Xem <a href="/copyright/">chính sách bản quyền & DMCA</a>.
         </div>
         <nav class="prev-next" aria-label="Bài trước và bài tiếp theo">
-          {previous ? <a class="card" href={`/posts/${previous.id}/`}>← {previous.data.seriesLabel}<br /><strong>{previous.data.title}</strong></a> : <span></span>}
-          {next ? <a class="card" href={`/posts/${next.id}/`}>{next.data.seriesLabel} →<br /><strong>{next.data.title}</strong></a> : <span></span>}
+          {previous ? <a class="card" href={`/posts/${previous.id}/`}><span>← Bài trước{previous.data.seriesLabel ? ` · ${previous.data.seriesLabel}` : ''}</span><strong>{previous.data.title}</strong></a> : <span></span>}
+          {next ? <a class="card" href={`/posts/${next.id}/`}><span>Bài tiếp theo{next.data.seriesLabel ? ` · ${next.data.seriesLabel}` : ''} →</span><strong>{next.data.title}</strong></a> : <span></span>}
         </nav>
+        {related.length > 0 && (
+          <section class="related-posts" aria-labelledby="related-title">
+            <p class="eyebrow">Đọc tiếp</p>
+            <h2 id="related-title">Bài liên quan</h2>
+            <div class="grid three">{related.map((item) => <PostCard post={item} />)}</div>
+          </section>
+        )}
         <Comments slug={post.id} />
         <div style="margin-top:1rem"><Newsletter /></div>
       </div>
     </div>
   </article>
+  <script>
+    const progress = document.querySelector<HTMLElement>('[data-reading-progress]');
+    const articleBody = document.querySelector<HTMLElement>('[data-article-body]');
+    const toc = document.querySelector<HTMLDetailsElement>('[data-toc]');
+    const tocLinks = new Map(
+      [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')].map((link) => [link.dataset.tocLink || '', link]),
+    );
+
+    function syncTocOpen() {
+      if (!toc) return;
+      toc.open = window.matchMedia('(min-width: 901px)').matches;
+    }
+    syncTocOpen();
+    window.matchMedia('(min-width: 901px)').addEventListener?.('change', syncTocOpen);
+
+    function updateProgress() {
+      if (!progress || !articleBody) return;
+      const rect = articleBody.getBoundingClientRect();
+      const start = window.scrollY + rect.top - window.innerHeight * .25;
+      const end = window.scrollY + rect.bottom - window.innerHeight * .65;
+      const ratio = end <= start ? 1 : Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
+      progress.style.transform = `scaleX(${ratio})`;
+    }
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+
+    const headings = [...tocLinks.keys()]
+      .map((id) => document.getElementById(id))
+      .filter((heading): heading is HTMLElement => Boolean(heading));
+    if ('IntersectionObserver' in window && headings.length) {
+      const observer = new IntersectionObserver((entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (!visible) return;
+        tocLinks.forEach((link, id) => {
+          const active = id === visible.target.id;
+          link.classList.toggle('is-active', active);
+          if (active) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        });
+      }, { rootMargin: '-18% 0px -68% 0px', threshold: [0, 1] });
+      headings.forEach((heading) => observer.observe(heading));
+    }
+  </script>
 </BaseLayout>

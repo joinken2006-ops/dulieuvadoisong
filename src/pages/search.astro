@@ -1,0 +1,161 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Tìm bài viết" description="Tìm trong các bài viết của Góc viết Vũ Văn Khánh.">
+  <section class="section">
+    <div class="container search-page">
+      <p class="eyebrow">Tìm trong góc viết</p>
+      <h1>Tìm bài viết</h1>
+      <p class="muted">Có thể gõ không dấu, ví dụ: <button class="inline-example" type="button" data-example="ti suat sinh">ti suat sinh</button>, <button class="inline-example" type="button" data-example="gia nha">gia nha</button>, <button class="inline-example" type="button" data-example="AI viec lam">AI viec lam</button>.</p>
+      <form class="search-form" role="search" data-search-form>
+        <label class="visually-hidden" for="site-search">Từ khóa tìm kiếm</label>
+        <input id="site-search" name="q" type="search" autocomplete="off" placeholder="Nhập chủ đề, từ khóa hoặc câu hỏi…" />
+        <button class="button" type="submit">Tìm kiếm</button>
+      </form>
+      <p class="search-status muted" data-search-status aria-live="polite">Đang tải danh mục bài viết…</p>
+      <div class="search-results" data-search-results></div>
+    </div>
+  </section>
+</BaseLayout>
+<script>
+  type SearchItem = {
+    title: string;
+    description: string;
+    url: string;
+    category: string;
+    tags: string[];
+    seriesLabel: string;
+    date: string;
+    readingMinutes: number;
+    excerpt: string;
+    body: string;
+  };
+
+  const form = document.querySelector<HTMLFormElement>('[data-search-form]');
+  const input = form?.querySelector<HTMLInputElement>('input[name="q"]');
+  const status = document.querySelector<HTMLElement>('[data-search-status]');
+  const resultsRoot = document.querySelector<HTMLElement>('[data-search-results]');
+  let index: SearchItem[] = [];
+
+  const normalize = (value = '') => value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+  function score(item: SearchItem, terms: string[]) {
+    const fields = [
+      { text: normalize(item.title), weight: 12 },
+      { text: normalize(item.description), weight: 7 },
+      { text: normalize([item.category, item.seriesLabel, ...item.tags].join(' ')), weight: 6 },
+      { text: normalize(item.body), weight: 1 },
+    ];
+    let total = 0;
+    for (const term of terms) {
+      let matched = false;
+      for (const field of fields) {
+        if (field.text.includes(term)) {
+          total += field.weight;
+          matched = true;
+        }
+      }
+      if (!matched) return 0;
+    }
+    return total;
+  }
+
+  function render(items: SearchItem[], query: string) {
+    if (!resultsRoot || !status) return;
+    resultsRoot.replaceChildren();
+    if (!query) {
+      status.textContent = `Có ${items.length} bài viết. Nhập từ khóa để lọc, hoặc xem toàn bộ bên dưới.`;
+    } else if (!items.length) {
+      status.textContent = `Không tìm thấy bài nào khớp với “${query}”. Hãy thử từ khóa ngắn hơn hoặc gõ không dấu.`;
+      return;
+    } else {
+      status.textContent = `Tìm thấy ${items.length} bài khớp với “${query}”.`;
+    }
+
+    for (const item of items) {
+      const article = document.createElement('article');
+      article.className = 'card search-result';
+
+      const meta = document.createElement('div');
+      meta.className = 'search-result-meta';
+      for (const label of [item.seriesLabel, item.category].filter(Boolean)) {
+        const pill = document.createElement('span');
+        pill.className = 'pill';
+        pill.textContent = label;
+        meta.append(pill);
+      }
+
+      const heading = document.createElement('h2');
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.textContent = item.title;
+      heading.append(link);
+
+      const description = document.createElement('p');
+      description.className = 'muted';
+      description.textContent = item.description;
+
+      const footer = document.createElement('p');
+      footer.className = 'post-meta';
+      footer.textContent = `${item.date} · khoảng ${item.readingMinutes} phút đọc${item.tags.length ? ` · ${item.tags.join(', ')}` : ''}`;
+
+      article.append(meta, heading, description, footer);
+      resultsRoot.append(article);
+    }
+  }
+
+  function runSearch(query: string, updateUrl = true) {
+    const cleanQuery = query.trim();
+    const terms = normalize(cleanQuery).split(' ').filter(Boolean);
+    const results = terms.length
+      ? index
+          .map((item) => ({ item, value: score(item, terms) }))
+          .filter((entry) => entry.value > 0)
+          .sort((a, b) => b.value - a.value)
+          .map((entry) => entry.item)
+      : index;
+    render(results, cleanQuery);
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (cleanQuery) url.searchParams.set('q', cleanQuery);
+      else url.searchParams.delete('q');
+      window.history.replaceState({}, '', url);
+    }
+  }
+
+  fetch('/search-index.json')
+    .then((response) => {
+      if (!response.ok) throw new Error('Không tải được danh mục tìm kiếm');
+      return response.json();
+    })
+    .then((data: SearchItem[]) => {
+      index = data;
+      const initial = new URLSearchParams(window.location.search).get('q') || '';
+      if (input) input.value = initial;
+      runSearch(initial, false);
+      input?.focus({ preventScroll: true });
+    })
+    .catch(() => {
+      if (status) status.textContent = 'Chưa tải được danh mục tìm kiếm. Vui lòng tải lại trang.';
+    });
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    runSearch(input?.value || '');
+  });
+  input?.addEventListener('input', () => runSearch(input.value));
+  document.querySelectorAll<HTMLButtonElement>('[data-example]').forEach((button) => {
+    button.addEventListener('click', () => {
+      if (input) input.value = button.dataset.example || '';
+      runSearch(input?.value || '');
+      input?.focus();
+    });
+  });
+</script>
