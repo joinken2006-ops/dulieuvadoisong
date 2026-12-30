@@ -3,7 +3,7 @@ import { siteSettings, visibleCategories } from '../lib/site';
 ---
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/">
+    <a class="brand" href="/" data-admin-logo aria-label={`${siteSettings.siteName} — trang chủ`}>
       <strong>{siteSettings.siteName}</strong>
       <span>{siteSettings.slogan}</span>
     </a>
@@ -15,3 +15,26 @@ import { siteSettings, visibleCategories } from '../lib/site';
     </nav>
   </div>
 </header>
+<script>
+  const logo = document.querySelector('[data-admin-logo]');
+  let taps = 0;
+  let tapTimer: number | undefined;
+  let navigationTimer: number | undefined;
+
+  logo?.addEventListener('click', (event) => {
+    event.preventDefault();
+    taps += 1;
+    window.clearTimeout(tapTimer);
+    window.clearTimeout(navigationTimer);
+
+    if (taps >= 5) {
+      window.location.href = '/admin/';
+      return;
+    }
+
+    tapTimer = window.setTimeout(() => { taps = 0; }, 1800);
+    navigationTimer = window.setTimeout(() => {
+      if (window.location.pathname !== '/') window.location.href = '/';
+    }, 450);
+  });
+</script>
