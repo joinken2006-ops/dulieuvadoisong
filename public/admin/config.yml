@@ -1,0 +1,199 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+backend:
+  name: github
+  repo: joinken2006-ops/dulieuvadoisong
+  branch: main
+  auth_methods: [token]
+  commit_messages:
+    create: "cms: tạo {{collection}} {{slug}}"
+    update: "cms: cập nhật {{collection}} {{slug}}"
+    delete: "cms: xóa {{collection}} {{slug}}"
+    uploadMedia: "cms: tải ảnh {{path}}"
+    deleteMedia: "cms: xóa ảnh {{path}}"
+
+site_url: https://vuvankhanh.pages.dev
+display_url: https://vuvankhanh.pages.dev
+logo_url: /favicon.svg
+locale: vi
+
+media_folder: public/uploads
+public_folder: /uploads
+
+output:
+  omit_empty_optional_fields: true
+  yaml:
+    quote: double
+
+collections:
+  - name: posts
+    label: Bài viết
+    label_singular: Bài viết
+    description: Tạo, sửa, ẩn hoặc xuất bản bài viết. Chỉ bài có trạng thái Published mới hiện trên website.
+    folder: src/content/posts
+    create: true
+    delete: true
+    slug: "{{slug}}"
+    summary: "{{title}} — {{status}} — {{pubDate}}"
+    sortable_fields: [pubDate, title, status, category]
+    view_filters:
+      - label: Đã xuất bản
+        field: status
+        pattern: published
+      - label: Bản nháp
+        field: status
+        pattern: draft
+      - label: Dân số & gia đình
+        field: category
+        pattern: dan-so-gia-dinh
+    fields:
+      - label: Tiêu đề
+        name: title
+        widget: string
+      - label: Mô tả ngắn / sapo
+        name: description
+        widget: text
+        hint: Hiển thị ở trang chủ, trang chuyên mục và kết quả tìm kiếm.
+      - label: Ngày đăng
+        name: pubDate
+        widget: datetime
+        type: date
+        format: YYYY-MM-DD
+      - label: Ngày cập nhật
+        name: updatedDate
+        widget: datetime
+        type: date
+        format: YYYY-MM-DD
+        required: false
+      - label: Tác giả
+        name: author
+        widget: string
+        default: join
+      - label: Chuyên mục
+        name: category
+        widget: select
+        options:
+          - { label: Kinh tế & bán lẻ, value: kinh-te-ban-le }
+          - { label: Dân số & gia đình, value: dan-so-gia-dinh }
+          - { label: AI & việc làm, value: ai-viec-lam }
+          - { label: Nhà ở & đô thị, value: nha-o-do-thi }
+          - { label: Chính sách công, value: chinh-sach-cong }
+          - { label: Video tôi làm, value: video }
+      - label: Thẻ
+        name: tags
+        widget: list
+        default: []
+      - label: Mã chuỗi bài
+        name: series
+        widget: string
+        required: false
+        hint: Ví dụ ai-lay-mat-dua-con-thu-hai. Để trống nếu là bài độc lập.
+      - label: Nhãn trong chuỗi
+        name: seriesLabel
+        widget: string
+        required: false
+        hint: Ví dụ Bài mở đầu, Bài 1, Bài 2.
+      - label: Thứ tự trong chuỗi
+        name: seriesOrder
+        widget: number
+        value_type: int
+        required: false
+      - label: Trạng thái
+        name: status
+        widget: select
+        default: draft
+        options:
+          - { label: Bản nháp, value: draft }
+          - { label: Chờ duyệt, value: in_review }
+          - { label: Đã duyệt, value: approved }
+          - { label: Đã xuất bản, value: published }
+      - label: Bài nổi bật
+        name: featured
+        widget: boolean
+        default: false
+      - label: Ảnh bìa
+        name: heroImage
+        widget: image
+        required: false
+      - label: URL gốc canonical
+        name: canonicalUrl
+        widget: string
+        required: false
+        hint: Chỉ điền khi bài đã đăng ở nơi khác và cần khai báo URL gốc.
+      - label: Nội dung bài viết
+        name: body
+        widget: richtext
+
+  - name: settings
+    label: Tùy biến website
+    description: Tên trang, người viết, màu sắc, bố cục và chuyên mục.
+    files:
+      - name: site
+        label: Cài đặt chung
+        file: src/config/site.json
+        format: json
+        fields:
+          - label: Tên website
+            name: siteName
+            widget: string
+          - label: Khẩu hiệu
+            name: slogan
+            widget: string
+          - label: Tên người viết
+            name: authorName
+            widget: string
+          - label: Giới thiệu người viết
+            name: authorBio
+            widget: text
+          - label: Lời nhắn cá nhân ở trang chủ
+            name: personalNote
+            widget: text
+          - label: Email liên hệ
+            name: contactEmail
+            widget: string
+            required: false
+          - label: Chủ sở hữu bản quyền
+            name: copyrightHolder
+            widget: string
+          - label: Mã chuỗi bài nổi bật
+            name: featuredSeriesSlug
+            widget: string
+          - label: Màu sắc
+            name: colors
+            widget: object
+            fields:
+              - { label: Màu chính, name: primary, widget: color }
+              - { label: Màu nhấn, name: accent, widget: color }
+              - { label: Màu nền, name: background, widget: color }
+              - { label: Màu bề mặt thẻ, name: surface, widget: color }
+              - { label: Màu chữ, name: text, widget: color }
+              - { label: Màu chữ phụ, name: muted, widget: color }
+          - label: Bố cục trang chủ
+            name: layout
+            widget: object
+            fields:
+              - label: Mật độ
+                name: density
+                widget: select
+                options:
+                  - { label: Thoải mái, value: comfortable }
+                  - { label: Gọn, value: compact }
+              - { label: Chiều rộng nội dung, name: contentWidth, widget: string }
+              - { label: Chiều rộng bài viết, name: articleWidth, widget: string }
+              - { label: Hiện khối giới thiệu, name: showHero, widget: boolean }
+              - { label: Hiện chuyên mục, name: showCategories, widget: boolean }
+              - { label: Hiện chuỗi nổi bật, name: showSeries, widget: boolean }
+              - { label: Hiện đăng ký bản tin, name: showNewsletter, widget: boolean }
+              - { label: Hiện khối video, name: showVideo, widget: boolean }
+          - label: Chuyên mục
+            name: categories
+            widget: list
+            summary: "{{name}} — thứ tự {{order}}"
+            fields:
+              - { label: Tên chuyên mục, name: name, widget: string }
+              - label: Mã đường dẫn
+                name: slug
+                widget: string
+                hint: Không dấu, dùng dấu gạch ngang. Đổi mã sẽ đổi URL chuyên mục.
+              - { label: Mô tả, name: description, widget: text }
+              - { label: Thứ tự, name: order, widget: number, value_type: int }
+              - { label: Hiển thị, name: visible, widget: boolean }
