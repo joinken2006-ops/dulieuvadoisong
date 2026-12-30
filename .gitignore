@@ -9,3 +9,8 @@ dist/
 .data/
 *.log
 .DS_Store
+
+# Generated from assets/share/*.b64 during prebuild
+public/og-default.png
+public/og/
+public/icons/

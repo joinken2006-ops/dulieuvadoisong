@@ -11,7 +11,7 @@ const { category } = Astro.props;
 const posts = (await getCollection('posts', ({ data }) => data.status === 'published' && data.category === category.slug))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 ---
-<BaseLayout title={category.name} description={category.description}>
+<BaseLayout title={category.name} description={category.description} noindex={posts.length === 0}>
   <section class="section"><div class="container">
     <p class="eyebrow">Chuyên mục cá nhân</p>
     <h1>{category.name}</h1>

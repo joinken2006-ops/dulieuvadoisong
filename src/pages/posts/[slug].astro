@@ -1,4 +1,6 @@
 ---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Comments from '../../components/Comments.astro';
@@ -47,8 +49,47 @@ const related = allPosts
   .sort((a, b) => b.score - a.score || b.item.data.pubDate.valueOf() - a.item.data.pubDate.valueOf())
   .slice(0, 3)
   .map((entry) => entry.item);
+const generatedOgImage = `/og/posts/${post.id}.png`;
+const ogImage = post.data.heroImage || (existsSync(join(process.cwd(), 'public', generatedOgImage)) ? generatedOgImage : '/og-default.png');
+const ogImageUrl = new URL(ogImage, Astro.site).toString();
+const siteUrl = new URL('/', Astro.site).toString();
+const articleJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  '@id': `${articleUrl}#article`,
+  headline: post.data.title,
+  description: post.data.description,
+  image: [ogImageUrl],
+  author: {
+    '@type': 'Person',
+    '@id': `${siteUrl}#author`,
+    name: post.data.author,
+    url: new URL('/about/', Astro.site).toString(),
+  },
+  publisher: {
+    '@type': 'Person',
+    '@id': `${siteUrl}#author`,
+    name: siteSettings.copyrightHolder,
+    url: new URL('/about/', Astro.site).toString(),
+  },
+  datePublished: post.data.pubDate.toISOString(),
+  dateModified: (post.data.updatedDate || post.data.pubDate).toISOString(),
+  mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
+  url: articleUrl,
+  inLanguage: 'vi-VN',
+  articleSection: category?.name || post.data.category,
+  keywords: post.data.tags.join(', '),
+  isPartOf: post.data.series
+    ? {
+        '@type': 'CreativeWorkSeries',
+        name: 'Ai lấy mất đứa con thứ hai?',
+        url: new URL('/series/ai-lay-mat-dua-con-thu-hai/', Astro.site).toString(),
+      }
+    : { '@type': 'WebSite', '@id': `${siteUrl}#website`, name: siteSettings.siteName, url: siteUrl },
+};
+
 ---
-<BaseLayout title={post.data.title} description={post.data.description} type="article" canonical={post.data.canonicalUrl}>
+<BaseLayout title={post.data.title} description={post.data.description} type="article" canonical={post.data.canonicalUrl} image={ogImage} imageAlt={`${post.data.title} — ${siteSettings.siteName}`} turnstile={true} jsonLd={articleJsonLd}>
   <div class="reading-progress" aria-hidden="true"><span data-reading-progress></span></div>
   <article data-article>
     <header class="article-hero"><div class="narrow">

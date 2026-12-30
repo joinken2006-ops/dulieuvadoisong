@@ -3,14 +3,16 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostCard from '../components/PostCard.astro';
 import Newsletter from '../components/Newsletter.astro';
-import { siteSettings, visibleCategories } from '../lib/site';
+import { siteSettings } from '../lib/site';
+import { getPopulatedCategories } from '../lib/categories';
 
 const posts = (await getCollection('posts', ({ data }) => data.status === 'published'))
   .sort((a, b) => (a.data.seriesOrder ?? 99) - (b.data.seriesOrder ?? 99));
 const seriesPosts = posts.filter((post) => post.data.series === siteSettings.featuredSeriesSlug);
+const populatedCategories = await getPopulatedCategories();
 const latest = [...posts].sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()).slice(0, 6);
 ---
-<BaseLayout>
+<BaseLayout turnstile={true}>
   {siteSettings.layout.showHero && (
     <section class="hero">
       <div class="container hero-grid">
@@ -38,7 +40,7 @@ const latest = [...posts].sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDa
       <div class="container">
         <div class="section-head"><div><p class="eyebrow">Sở thích của tôi</p><h2>Chủ đề tôi đang theo đuổi</h2></div></div>
         <div class="grid three">
-          {visibleCategories.map((category) => (
+          {populatedCategories.map((category) => (
             <article class="card">
               <h3><a href={`/categories/${category.slug}/`}>{category.name}</a></h3>
               <p class="muted">{category.description}</p>

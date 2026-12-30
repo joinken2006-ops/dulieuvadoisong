@@ -1,6 +1,6 @@
 ---
 title: "Giá nhà có phải biện pháp tránh thai mạnh nhất?"
-description: "Không ai kê đơn một căn chung cư để tránh thai. Nhưng với nhiều gia đình trẻ ở đô thị, giá nhà đang tạo hiệu ứng tương tự: khiến họ hoãn kết hôn, hoãn sinh con đầu và dừng lại trước đứa con thứ hai."
+description: "Giá nhà không phải biện pháp tránh thai theo nghĩa đen, nhưng đang khiến nhiều gia đình trẻ hoãn kết hôn, hoãn con đầu và dừng trước đứa con thứ hai."
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
 author: "Vũ Văn Khánh"

@@ -1,22 +1,24 @@
 # Góc viết Vũ Văn Khánh
 
-MVP website **góc viết cá nhân** về kinh tế, xã hội và đời sống. Đây không phải trang tin tức và không phải hệ thống tổng hợp báo chí.
+Website **góc viết cá nhân** về kinh tế, xã hội và đời sống. Đây không phải trang tin tức và không phải hệ thống tổng hợp báo chí.
 
 Kiến trúc: **Astro static + Git content + Cloudflare Pages + Workers API + D1 + Turnstile + MCP local cho Muse**. R2 là tùy chọn, chưa bind production.
 
-## Đã có trong MVP
+## Đã có trong production
 
 - Trang chủ cá nhân, chuyên mục, trang chuỗi “Ai lấy mất đứa con thứ hai?”, trang bài viết.
 - Bài mở đầu + 8 bài chính đã tách từ `../your_files/chuoi-bai-viet-dao-sau-ti-suat-sinh-thap-viet-nam.md`.
 - Trang giới thiệu, chính sách bình luận, bản quyền/DMCA, quyền riêng tư, 404.
-- SEO cơ bản: canonical, Open Graph, JSON-LD, sitemap, RSS, robots.txt.
+- SEO/chia sẻ: canonical, Open Graph/Twitter PNG 1200×630 cho trang chủ, chuỗi bài và từng bài hiện có, JSON-LD, sitemap có `lastmod`, RSS và robots.txt. Chuyên mục chưa có bài đã xuất bản được ẩn khỏi điều hướng/trang chủ/footer/sitemap và tự hiện lại khi có bài.
 - Cấu hình tùy biến tại `src/config/site.json`: tên trang, khẩu hiệu, tác giả, màu, bố cục, chuyên mục ẩn/hiện và thứ tự.
 - Trang `/admin/` là Sveltia CMS, đăng nhập bằng GitHub OAuth qua Worker `vuvankhanh-cms-auth`; chạm logo 5 lần là lối tắt vào admin.
 - Worker API cho bình luận, đăng ký bản tin, settings override, kiểm duyệt, upload ảnh R2 và webhook.
 - D1 schema/migration.
 - MCP server local với draft → review → approve → publish, scoped scopes, audit log và idempotency.
 - Webhook contract có HMAC cho GitHub và comment-created.
-- Test cho workflow MCP, settings validation và HMAC.
+- Tìm kiếm không dấu, mục lục bài, thanh tiến trình đọc, chia sẻ Facebook/Zalo/sao chép liên kết, bài liên quan/trước/sau, chỉnh cỡ chữ và chế độ sáng/tối được nhớ trong trình duyệt.
+- Trang `/moderation/` kiểm duyệt bình luận bằng GitHub device flow, chỉ tài khoản quản trị kho bài viết mới truy cập được.
+- Test cho workflow MCP, settings validation, HMAC, chống spam và kiểm duyệt.
 
 ## Chạy local
 
@@ -131,11 +133,10 @@ Production env đã có `SITE_URL`, `PUBLIC_API_BASE_URL`, `PUBLIC_TURNSTILE_SIT
 - D1: `vuvankhanh-site` (`c03540b4-c67b-4c11-910e-011fc4961ae8`), migrations `0001_init.sql` và `0002_comments_email.sql` đã áp dụng.
 - Turnstile managed widget gắn với `vuvankhanh.pages.dev`; site key là public build env, secret chỉ nằm trong Worker.
 - Bình luận sạch hiện ngay; bình luận có link/thông tin liên hệ/dấu hiệu spam chờ duyệt và không hiện công khai.
-- Kiểm duyệt hiện tại: join nhắn Muse để liệt kê/duyệt/từ chối/ẩn bình luận qua Cloudflare D1. Không đưa admin token vào chat/frontend. Trang kiểm duyệt tự phục vụ nên làm sau, bảo vệ bằng Cloudflare Access hoặc GitHub OAuth.
-- Email đăng ký được lưu `pending` trong D1. Chưa nối nhà cung cấp gửi thư nên chưa gửi email xác nhận; giao diện nói rõ điều này.
-- Bật gửi thư thật bằng một trong hai cách, nhập secret trực tiếp trong Cloudflare Worker `vuvankhanh-api` → Settings → Variables and Secrets:
-  1. Buttondown (khuyến nghị giai đoạn đầu): tạo tài khoản/newsletter, lấy API key, đặt `BUTTONDOWN_API_KEY`. Buttondown sẽ gửi thư xác nhận double-opt-in cho đăng ký mới.
-  2. Brevo: tạo list + mẫu double-opt-in, đặt `BREVO_API_KEY`, `BREVO_LIST_ID`, `BREVO_DOI_TEMPLATE_ID`.
+- Kiểm duyệt: join tự quản lý tại `https://vuvankhanh.pages.dev/moderation/` bằng GitHub device flow; hệ thống kiểm tra đúng tài khoản và quyền quản trị kho `dulieuvadoisong`. Không đưa admin token vào chat/frontend.
+- Email đăng ký được lưu trong D1 và chuyển cho Buttondown; Buttondown đã được cấu hình trong Worker và gửi thư xác nhận double-opt-in cho đăng ký mới. Vẫn cần kiểm thử hộp thư thật sau mỗi lần đổi khóa.
+- Bảo mật khóa Buttondown: khóa phải nằm ở dạng **Secret** trong Worker `vuvankhanh-api`. Nếu khóa từng lưu dạng biến thường, tạo khóa mới, nhập dạng Secret, deploy/kiểm tra health rồi thu hồi khóa cũ.
+- Brevo vẫn là phương án dự phòng trong mã (`BREVO_API_KEY`, `BREVO_LIST_ID`, `BREVO_DOI_TEMPLATE_ID`) nhưng production hiện dùng Buttondown.
 - Không gửi API key qua chat và không commit secret vào Git.
 
 ## Biến môi trường
@@ -176,19 +177,23 @@ Worker secrets:
 - [ ] Kiểm tra D1 migration trên remote và sao lưu định kỳ.
 - [ ] Kiểm tra upload R2: loại file, dung lượng, quyền ghi.
 - [x] Rate limit POST comments/subscribers bằng D1 theo mã băm IP.
-- [ ] Cấu hình email double-opt-in và hủy đăng ký thật.
+- [x] HSTS và CSP qua `public/_headers`; CSP vẫn cần `unsafe-inline` cho script/style inline của Astro và giao diện Sveltia CMS, nhưng script/connect/frame đã giới hạn theo nguồn thật. Turnstile chỉ tải ở trang có biểu mẫu bình luận/email.
+- [x] Cấu hình Buttondown double-opt-in; còn cần xác nhận thư thật trong hộp thư và đổi khóa sang Secret nếu chưa làm.
 - [ ] Điền email liên hệ/bản quyền thật.
 - [ ] Tạo tài khoản DMCA thật nếu muốn gắn badge; không gắn badge giả.
-- [ ] Rà soát chính sách riêng tư theo analytics/email/Turnstile thực tế.
+- [x] Rà soát chính sách riêng tư theo email/Turnstile/localStorage/cookie kiểm duyệt thực tế; hiện chưa gắn analytics.
 - [ ] Kiểm tra bài viết, nguồn, ngày đăng và lịch phát hành.
 - [ ] Kiểm tra mobile, tốc độ, accessibility và link hỏng.
 - [ ] Thiết lập Search Console, sitemap và analytics nếu muốn.
 
-## Giới hạn MVP
+## Giới hạn và việc còn lại
 
 - Đã deploy Pages, GitHub CMS admin, API Worker, D1 và Turnstile. R2/DMCA chưa cấu hình.
 - Settings trong D1 là override cho API; trang tĩnh vẫn build từ `src/config/site.json`. Cần sync job hoặc MCP commit để đồng bộ.
-- Newsletter mới lưu pending subscriber; chưa gửi email xác nhận/bản tin cho tới khi nối Buttondown hoặc Brevo.
+- Newsletter đã nối Buttondown; chưa tự động gửi thông báo mỗi khi đăng bài, người viết vẫn cần soạn/gửi bản tin trong Buttondown.
 - Bình luận production hoạt động qua Worker + D1 + Turnstile.
-- Chưa có trình soạn thảo WYSIWYG, quản lý ảnh trực quan, tìm kiếm toàn văn hoặc phân quyền nhiều tác giả.
+- Đã có tìm kiếm toàn văn phía trình duyệt; chưa có phân quyền nhiều tác giả. Quản lý ảnh hiện qua Sveltia CMS/Git, R2 chưa bind production.
+- Chưa có lịch sao lưu/khôi phục D1 tự động đã kiểm thử; cần export định kỳ bình luận/người đăng ký và giữ bản sao ngoài Cloudflare.
+- Zalo Bot nhận bài mới được hoãn tới khi website có độc giả; email và RSS là kênh theo dõi hiện tại.
+- Chưa cấu hình Search Console/analytics, email liên hệ công khai, DMCA thật hoặc tên miền riêng.
 - Preview draft cần branch/preview deployment riêng; Astro static hiện chỉ build bài `published`.

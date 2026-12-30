@@ -1,6 +1,6 @@
 ---
 title: "Pháp và Bắc Âu giữ mức sinh bằng dịch vụ, không bằng khẩu hiệu"
-description: "Pháp và các nước Bắc Âu thường được nhắc tới như những nước “khuyến sinh thành công”. Cách gọi ấy cần được hiểu chính xác hơn. Họ thành công trong việc duy trì mức sinh cao hơn nhiều nước giàu trong thời gian dài, đồng thời giúp cha mẹ kết hợp công việc với…"
+description: "Pháp và Bắc Âu duy trì mức sinh tương đối cao nhờ chuỗi dịch vụ chăm trẻ, nghỉ phép và hỗ trợ gia đình, không chỉ nhờ khẩu hiệu hay tiền thưởng."
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
 author: "Vũ Văn Khánh"

@@ -1,5 +1,7 @@
 ---
-import { siteSettings, visibleCategories } from '../lib/site';
+import { siteSettings } from '../lib/site';
+import { getPopulatedCategories } from '../lib/categories';
+const populatedCategories = await getPopulatedCategories();
 const year = new Date().getFullYear();
 ---
 <footer class="footer">
@@ -12,7 +14,7 @@ const year = new Date().getFullYear();
     <div>
       <strong>Chuyên mục</strong>
       <ul>
-        {visibleCategories.map((category) => <li><a href={`/categories/${category.slug}/`}>{category.name}</a></li>)}
+        {populatedCategories.map((category) => <li><a href={`/categories/${category.slug}/`}>{category.name}</a></li>)}
       </ul>
     </div>
     <div>

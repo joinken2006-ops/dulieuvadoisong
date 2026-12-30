@@ -1,6 +1,6 @@
 ---
 title: "Vách đá sau thai sản: hết 7 tháng, gửi con ở đâu?"
-description: "Chính sách khuyến sinh thường được đánh giá qua số tháng nghỉ thai sản và số tiền hỗ trợ khi sinh. Nhưng với nhiều gia đình, thời điểm quyết định không phải lúc ở phòng sinh, mà là buổi sáng người mẹ phải trở lại làm việc, khi con mới bảy tháng tuổi và gia…"
+description: "Hết thai sản không phải hết khó khăn. Khi con mới bảy tháng, nhiều gia đình vẫn chưa tìm được nơi gửi trẻ an toàn, vừa túi tiền và khớp giờ làm."
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
 author: "Vũ Văn Khánh"

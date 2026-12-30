@@ -10,24 +10,58 @@ const {
   canonical,
   type = 'website',
   noindex = false,
+  image = '/og-default.png',
+  imageAlt = `${siteSettings.siteName} — ${siteSettings.slogan}`,
+  turnstile = false,
+  jsonLd: suppliedJsonLd,
 } = Astro.props;
 const pageTitle = title === siteSettings.siteName ? title : `${title} | ${siteSettings.siteName}`;
 const canonicalUrl = canonical || new URL(Astro.url.pathname, Astro.site).toString();
 const colors = siteSettings.colors;
 const layout = siteSettings.layout;
 const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': type === 'article' ? 'Article' : 'WebSite',
+const siteUrl = new URL('/', Astro.site).toString();
+const imageUrl = new URL(image, Astro.site).toString();
+const person = {
+  '@type': 'Person',
+  '@id': `${siteUrl}#author`,
+  name: siteSettings.authorName,
+  url: new URL('/about/', Astro.site).toString(),
+  description: siteSettings.authorBio,
+};
+const website = {
+  '@type': 'WebSite',
+  '@id': `${siteUrl}#website`,
   name: siteSettings.siteName,
-  headline: title,
-  description,
-  url: canonicalUrl,
-  author: { '@type': 'Person', name: siteSettings.authorName },
+  alternateName: siteSettings.authorName,
+  description: siteSettings.slogan,
+  url: siteUrl,
+  inLanguage: 'vi-VN',
+  publisher: { '@id': `${siteUrl}#author` },
+  author: { '@id': `${siteUrl}#author` },
+};
+const jsonLd = suppliedJsonLd || {
+  '@context': 'https://schema.org',
+  '@graph': type === 'profile'
+    ? [
+        website,
+        {
+          '@type': 'ProfilePage',
+          '@id': `${canonicalUrl}#profilepage`,
+          url: canonicalUrl,
+          name: pageTitle,
+          description,
+          inLanguage: 'vi-VN',
+          isPartOf: { '@id': `${siteUrl}#website` },
+          mainEntity: person,
+        },
+        person,
+      ]
+    : [website, person],
 };
 ---
 <!doctype html>
-<html lang="vi">
+<html lang="vi-VN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -53,15 +87,28 @@ const jsonLd = {
     {noindex && <meta name="robots" content="noindex,nofollow" />}
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="alternate" type="application/rss+xml" title={siteSettings.siteName} href="/rss.xml" />
-    <meta property="og:type" content={type} />
+    <meta property="og:type" content={type === 'profile' ? 'profile' : type} />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:site_name" content={siteSettings.siteName} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content={new URL('/og-default.svg', Astro.site).toString()} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={imageAlt} />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    {turnstileKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+    {turnstile && turnstileKey && <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
     <style set:html={`:root{--primary:${colors.primary};--accent:${colors.accent};--background:${colors.background};--surface:${colors.surface};--text:${colors.text};--muted:${colors.muted};--content-width:${layout.contentWidth};--article-width:${layout.articleWidth};}`}></style>
   </head>
   <body>

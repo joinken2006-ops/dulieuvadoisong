@@ -1,5 +1,7 @@
 ---
-import { siteSettings, visibleCategories } from '../lib/site';
+import { siteSettings } from '../lib/site';
+import { getPopulatedCategories } from '../lib/categories';
+const populatedCategories = await getPopulatedCategories();
 ---
 <header class="site-header">
   <div class="container header-inner">
@@ -11,7 +13,7 @@ import { siteSettings, visibleCategories } from '../lib/site';
       <nav class="nav" aria-label="Điều hướng chính">
         <a href="/">Trang chủ</a>
         <a href="/series/ai-lay-mat-dua-con-thu-hai/">Chuỗi bài</a>
-        {visibleCategories.slice(0, 3).map((category) => <a href={`/categories/${category.slug}/`}>{category.name}</a>)}
+        {populatedCategories.slice(0, 3).map((category) => <a href={`/categories/${category.slug}/`}>{category.name}</a>)}
         <a href="/about/">Giới thiệu</a>
       </nav>
       <div class="header-tools">

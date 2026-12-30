@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { siteSettings } from '../lib/site';
 ---
-<BaseLayout title="Giới thiệu người viết" description={siteSettings.authorBio}>
+<BaseLayout title="Giới thiệu người viết" description={siteSettings.authorBio} type="profile">
   <section class="section"><div class="narrow prose">
     <p class="eyebrow">Giới thiệu</p>
     <h1>Đây là góc viết cá nhân của {siteSettings.authorName}</h1>
@@ -16,7 +16,14 @@ import { siteSettings } from '../lib/site';
       <li>Không đổ lỗi cho phụ nữ, người trẻ hay một nhóm xã hội chỉ để có tiêu đề gây tranh cãi.</li>
       <li>Khi phát hiện sai sót, sửa bài và ghi ngày cập nhật.</li>
     </ul>
+    <h2>Sửa sai và cập nhật</h2>
+    <ul>
+      <li>Lỗi chính tả, trình bày hoặc liên kết hỏng có thể được sửa trực tiếp; ngày cập nhật của bài sẽ thay đổi nếu nội dung hiển thị thay đổi đáng kể.</li>
+      <li>Nếu sửa số liệu, nguồn, lập luận hoặc kết luận, tôi ghi chú ngắn ở cuối bài về điểm đã sửa và lý do sửa, đồng thời cập nhật ngày sửa bài.</li>
+      <li>Nếu một kết luận cũ không còn đứng vững, tôi nói rõ kết luận mới thay thế điều gì thay vì lặng lẽ viết lại lịch sử.</li>
+      <li>Phản biện có dẫn chứng được hoan nghênh trong bình luận; nếu phản biện đúng, bài viết sẽ được sửa theo quy tắc trên.</li>
+    </ul>
     <h2>Liên hệ</h2>
-    <p>{siteSettings.contactEmail ? `Email: ${siteSettings.contactEmail}` : 'Email liên hệ sẽ được cập nhật trước khi public chính thức.'}</p>
+    <p>{siteSettings.contactEmail ? `Email: ${siteSettings.contactEmail}` : 'Email liên hệ công khai sẽ được bổ sung. Trong thời gian này, bạn có thể để lại bình luận dưới bài viết liên quan.'}</p>
   </div></section>
 </BaseLayout>
