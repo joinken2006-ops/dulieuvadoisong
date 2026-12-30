@@ -3,7 +3,7 @@ title: "Việt Nam nên chi vào đâu trước khi dân số vàng khép lại?
 description: "Việt Nam còn khoảng mười năm của thời kỳ dân số vàng, nhưng không còn mười năm để trì hoãn chính sách gia đình."
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
-author: "join"
+author: "Vũ Văn Khánh"
 category: "dan-so-gia-dinh"
 tags: ["tỉ suất sinh", "gia đình", "chính sách công"]
 series: "ai-lay-mat-dua-con-thu-hai"

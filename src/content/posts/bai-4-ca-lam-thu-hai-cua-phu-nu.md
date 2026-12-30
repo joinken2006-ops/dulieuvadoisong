@@ -3,7 +3,7 @@ title: "Ca làm thứ hai của phụ nữ và 10 ngày của người cha"
 description: "Một người phụ nữ tan ca lúc 17 giờ. Nhưng ngày làm việc của cô chưa kết thúc."
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
-author: "join"
+author: "Vũ Văn Khánh"
 category: "dan-so-gia-dinh"
 tags: ["tỉ suất sinh", "gia đình", "chính sách công"]
 series: "ai-lay-mat-dua-con-thu-hai"

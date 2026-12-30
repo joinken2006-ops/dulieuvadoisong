@@ -3,7 +3,7 @@ title: "Hai triệu đồng có mua nổi một đứa trẻ?"
 description: "Từ ngày 1/1/2027, phụ nữ sinh đủ hai con trước 35 tuổi và phụ nữ ở tỉnh, thành có mức sinh dưới mức thay thế được hỗ trợ tài chính tối thiểu 2 triệu đồng. Một số địa phương chi cao hơn: TP.HCM và Đà Nẵng 5 triệu đồng, Hà Nội 4 triệu đồng, Hải Phòng 3 triệu…"
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
-author: "join"
+author: "Vũ Văn Khánh"
 category: "dan-so-gia-dinh"
 tags: ["tỉ suất sinh", "gia đình", "chính sách công"]
 series: "ai-lay-mat-dua-con-thu-hai"

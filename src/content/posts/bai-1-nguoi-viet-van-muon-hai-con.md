@@ -3,7 +3,7 @@ title: "Người Việt vẫn muốn hai con. Ai lấy mất đứa con thứ ha
 description: "Một gia đình muốn có hai con. Nhưng khi mở sổ chi tiêu, họ chỉ thấy đủ khả năng nuôi một đứa."
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
-author: "join"
+author: "Vũ Văn Khánh"
 category: "dan-so-gia-dinh"
 tags: ["tỉ suất sinh", "gia đình", "chính sách công"]
 series: "ai-lay-mat-dua-con-thu-hai"

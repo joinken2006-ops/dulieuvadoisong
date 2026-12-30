@@ -1,1 +1,72 @@
-{"authorBio":"Tôi viết về những chủ đề mình quan tâm: kinh tế, bán lẻ, dân số, gia đình, AI, việc làm, nhà ở và chính sách công. Đây là góc nhìn cá nhân, không phải trang tin tức hay cơ quan báo chí.","authorName":"join","categories":[{"description":"Cửa hàng, chợ, chuỗi bán lẻ và tiền trong đời sống thường ngày.","name":"Kinh tế & bán lẻ","order":1,"slug":"kinh-te-ban-le","visible":true},{"description":"Sinh con, chăm trẻ, hôn nhân, già hóa và chính sách gia đình.","name":"Dân số & gia đình","order":2,"slug":"dan-so-gia-dinh","visible":true},{"description":"Tự động hóa, năng suất và ai hưởng lợi từ thay đổi công nghệ.","name":"AI & việc làm","order":3,"slug":"ai-viec-lam","visible":true},{"description":"Giá nhà, thuê nhà, đô thị hóa và chi phí an cư.","name":"Nhà ở & đô thị","order":4,"slug":"nha-o-do-thi","visible":true},{"description":"Chính sách nhìn từ tác động thật lên từng gia đình.","name":"Chính sách công","order":5,"slug":"chinh-sach-cong","visible":true},{"description":"Video giải thích và ghi chú sản xuất.","name":"Video tôi làm","order":6,"slug":"video","visible":true}],"colors":{"accent":"#c2410c","background":"#fffaf0","muted":"#57534e","primary":"#14532d","surface":"#ffffff","text":"#1c1917"},"contactEmail":"","copyrightHolder":"join","featuredSeriesSlug":"ai-lay-mat-dua-con-thu-hai","layout":{"articleWidth":"760px","contentWidth":"1120px","density":"comfortable","showCategories":true,"showHero":true,"showNewsletter":true,"showSeries":true,"showVideo":false},"personalNote":"Chào bạn. Tôi lập góc nhỏ này để lưu lại những bài viết dài, dữ liệu tôi đã kiểm chứng và những câu hỏi tôi còn đang theo đuổi. Nếu một bài viết khiến bạn muốn tranh luận, hãy để lại bình luận có dẫn chứng.","siteName":"Dữ liệu & Đời sống","slogan":"Góc viết cá nhân về kinh tế, xã hội và đời sống"}
+{
+  "authorBio": "Tôi viết về những chủ đề mình quan tâm: kinh tế, bán lẻ, dân số, gia đình, AI, việc làm, nhà ở và chính sách công. Đây là góc nhìn cá nhân, không phải trang tin tức hay cơ quan báo chí.",
+  "authorName": "Vũ Văn Khánh",
+  "categories": [
+    {
+      "description": "Cửa hàng, chợ, chuỗi bán lẻ và tiền trong đời sống thường ngày.",
+      "name": "Kinh tế & bán lẻ",
+      "order": 1,
+      "slug": "kinh-te-ban-le",
+      "visible": true
+    },
+    {
+      "description": "Sinh con, chăm trẻ, hôn nhân, già hóa và chính sách gia đình.",
+      "name": "Dân số & gia đình",
+      "order": 2,
+      "slug": "dan-so-gia-dinh",
+      "visible": true
+    },
+    {
+      "description": "Tự động hóa, năng suất và ai hưởng lợi từ thay đổi công nghệ.",
+      "name": "AI & việc làm",
+      "order": 3,
+      "slug": "ai-viec-lam",
+      "visible": true
+    },
+    {
+      "description": "Giá nhà, thuê nhà, đô thị hóa và chi phí an cư.",
+      "name": "Nhà ở & đô thị",
+      "order": 4,
+      "slug": "nha-o-do-thi",
+      "visible": true
+    },
+    {
+      "description": "Chính sách nhìn từ tác động thật lên từng gia đình.",
+      "name": "Chính sách công",
+      "order": 5,
+      "slug": "chinh-sach-cong",
+      "visible": true
+    },
+    {
+      "description": "Video giải thích và ghi chú sản xuất.",
+      "name": "Video tôi làm",
+      "order": 6,
+      "slug": "video",
+      "visible": true
+    }
+  ],
+  "colors": {
+    "primary": "#5b341f",
+    "accent": "#b33a2b",
+    "background": "#f7efe3",
+    "surface": "#fffaf2",
+    "text": "#2b211b",
+    "muted": "#6f5d52"
+  },
+  "contactEmail": "",
+  "copyrightHolder": "Vũ Văn Khánh",
+  "featuredSeriesSlug": "ai-lay-mat-dua-con-thu-hai",
+  "layout": {
+    "articleWidth": "760px",
+    "contentWidth": "1120px",
+    "density": "comfortable",
+    "showCategories": true,
+    "showHero": true,
+    "showNewsletter": true,
+    "showSeries": true,
+    "showVideo": false
+  },
+  "personalNote": "Chào bạn. Tôi lập góc nhỏ này để lưu lại những bài viết dài, dữ liệu tôi đã kiểm chứng và những câu hỏi tôi còn đang theo đuổi. Nếu một bài viết khiến bạn muốn tranh luận, hãy để lại bình luận có dẫn chứng.",
+  "siteName": "Góc viết Vũ Văn Khánh",
+  "slogan": "Viết theo sở thích cá nhân về kinh tế, xã hội và đời sống"
+}

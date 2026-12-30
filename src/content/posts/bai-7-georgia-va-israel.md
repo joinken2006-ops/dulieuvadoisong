@@ -3,7 +3,7 @@ title: "Khi văn hóa làm được điều tiền không làm được: Georgia
 description: "Tiền thưởng giúp trả một hóa đơn, nhưng không trả lời câu hỏi sâu hơn: trong mắt cộng đồng, có con là gánh nặng, lựa chọn cá nhân hay điều đáng tự hào?"
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
-author: "join"
+author: "Vũ Văn Khánh"
 category: "dan-so-gia-dinh"
 tags: ["tỉ suất sinh", "gia đình", "chính sách công"]
 series: "ai-lay-mat-dua-con-thu-hai"

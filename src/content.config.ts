@@ -8,7 +8,7 @@ const posts = defineCollection({
     description: z.string(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
-    author: z.string().default('join'),
+    author: z.string().default('Vũ Văn Khánh'),
     category: z.string(),
     tags: z.array(z.string()).default([]),
     series: z.string().optional(),

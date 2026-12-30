@@ -3,7 +3,7 @@ title: "Pháp và Bắc Âu giữ mức sinh bằng dịch vụ, không bằng k
 description: "Pháp và các nước Bắc Âu thường được nhắc tới như những nước “khuyến sinh thành công”. Cách gọi ấy cần được hiểu chính xác hơn. Họ thành công trong việc duy trì mức sinh cao hơn nhiều nước giàu trong thời gian dài, đồng thời giúp cha mẹ kết hợp công việc với…"
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
-author: "join"
+author: "Vũ Văn Khánh"
 category: "dan-so-gia-dinh"
 tags: ["tỉ suất sinh", "gia đình", "chính sách công"]
 series: "ai-lay-mat-dua-con-thu-hai"

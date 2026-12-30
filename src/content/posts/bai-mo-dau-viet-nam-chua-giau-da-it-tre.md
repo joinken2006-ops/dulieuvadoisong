@@ -3,7 +3,7 @@ title: "Việt Nam chưa giàu đã ít trẻ: vì sao phải nhìn sang châu �
 description: "Việt Nam đang ở một vị trí đặc biệt: chưa trở thành nước giàu, nhưng đã phải đối mặt với bài toán dân số thường thấy ở các nước giàu."
 pubDate: 2026-12-30
 updatedDate: 2026-12-30
-author: "join"
+author: "Vũ Văn Khánh"
 category: "dan-so-gia-dinh"
 tags: ["tỉ suất sinh", "gia đình", "chính sách công"]
 series: "ai-lay-mat-dua-con-thu-hai"

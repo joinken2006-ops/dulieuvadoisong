@@ -68,7 +68,7 @@ collections:
       - label: Tác giả
         name: author
         widget: string
-        default: join
+        default: Vũ Văn Khánh
       - label: Chuyên mục
         name: category
         widget: select
