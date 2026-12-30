@@ -1,0 +1,345 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const posts = await getCollection('posts', ({ data }) => data.status === 'published');
+const postTitles = Object.fromEntries(posts.map((post) => [post.id, post.data.title]));
+const apiBase = import.meta.env.PUBLIC_API_BASE_URL || '';
+---
+
+<BaseLayout title="Kiểm duyệt bình luận" description="Trang quản trị bình luận của Góc viết Vũ Văn Khánh." noindex={true}>
+  <section class="section moderation-page" data-moderation data-api-base={apiBase} data-post-titles={JSON.stringify(postTitles)}>
+    <div class="container moderation-shell">
+      <p class="eyebrow">Quản trị riêng</p>
+      <div class="moderation-head">
+        <div>
+          <h1>Kiểm duyệt bình luận</h1>
+          <p class="muted">Chỉ tài khoản GitHub quản trị kho bài viết mới xem được email người bình luận và thực hiện kiểm duyệt.</p>
+        </div>
+        <div class="moderation-session" data-session hidden>
+          <span data-login-name></span>
+          <button class="button secondary" type="button" data-logout>Đăng xuất</button>
+        </div>
+      </div>
+
+      <div class="card moderation-login" data-login-panel>
+        <h2>Đăng nhập bằng GitHub</h2>
+        <p>Trang sẽ tạo một mã ngắn. Anh mở GitHub, nhập mã và xác nhận. Không cần nhập mật khẩu hay token vào website này.</p>
+        <button class="button" type="button" data-login>Đăng nhập GitHub</button>
+        <div class="device-code" data-device-code hidden>
+          <p>Mã của anh:</p>
+          <strong data-user-code></strong>
+          <a class="button secondary" data-verification-link href="https://github.com/login/device" target="_blank" rel="noopener">Mở GitHub để nhập mã</a>
+          <p class="muted" data-login-status aria-live="polite">Đang chờ anh xác nhận trên GitHub…</p>
+        </div>
+        <p class="moderation-error" data-login-error role="alert" hidden></p>
+      </div>
+
+      <div data-app hidden>
+        <div class="moderation-tabs" role="tablist" aria-label="Trạng thái bình luận">
+          <button type="button" role="tab" data-status="pending">Chờ duyệt <span data-count="pending">0</span></button>
+          <button type="button" role="tab" data-status="approved">Đã duyệt <span data-count="approved">0</span></button>
+          <button type="button" role="tab" data-status="rejected">Đã từ chối <span data-count="rejected">0</span></button>
+          <button type="button" role="tab" data-status="spam">Spam <span data-count="spam">0</span></button>
+          <button type="button" role="tab" data-status="all">Tất cả <span data-count="all">0</span></button>
+        </div>
+
+        <form class="card moderation-filters" data-filters>
+          <label>Tìm kiếm
+            <input name="q" type="search" placeholder="Tên, email, nội dung hoặc bài viết" autocomplete="off" />
+          </label>
+          <label>Bài viết
+            <select name="postSlug"><option value="">Tất cả bài viết</option></select>
+          </label>
+          <div class="moderation-filter-actions">
+            <button class="button" type="submit">Lọc</button>
+            <button class="button secondary" type="button" data-refresh>Làm mới</button>
+          </div>
+        </form>
+
+        <p class="muted" data-list-status aria-live="polite"></p>
+        <div class="moderation-list" data-list></div>
+        <div class="moderation-pagination" data-pagination hidden>
+          <button class="button secondary" type="button" data-prev>Trang trước</button>
+          <span data-page-label></span>
+          <button class="button secondary" type="button" data-next>Trang sau</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .moderation-shell { max-width: 980px; }
+  .moderation-head { display:flex; align-items:start; justify-content:space-between; gap:1rem; }
+  .moderation-head h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(2.2rem,6vw,4rem); line-height:1.05; margin:.35rem 0; }
+  .moderation-session { display:flex; align-items:center; gap:.7rem; font-weight:800; }
+  .moderation-login { margin-top:1.5rem; }
+  .moderation-login h2 { margin-top:0; font-family:Georgia,"Times New Roman",serif; }
+  .device-code { display:grid; justify-items:start; gap:.7rem; margin-top:1.2rem; padding:1rem; border:1px dashed var(--border); border-radius:14px; }
+  .device-code p { margin:0; }
+  .device-code strong { font-size:2rem; letter-spacing:.14em; }
+  .moderation-error { color:#a51f16; font-weight:750; }
+  html[data-theme="dark"] .moderation-error { color:#ffb4a8; }
+  .moderation-tabs { display:flex; gap:.5rem; overflow-x:auto; padding:1rem 0 .7rem; scrollbar-width:thin; }
+  .moderation-tabs button { flex:0 0 auto; min-height:44px; border:1px solid var(--border); border-radius:999px; padding:.55rem .9rem; background:var(--surface); color:var(--text); font:inherit; font-weight:800; cursor:pointer; }
+  .moderation-tabs button[aria-selected="true"] { background:var(--primary); border-color:var(--primary); color:#fff; }
+  html[data-theme="dark"] .moderation-tabs button[aria-selected="true"] { color:#241611; }
+  .moderation-tabs span { display:inline-grid; place-items:center; min-width:1.65rem; min-height:1.65rem; margin-left:.35rem; padding-inline:.35rem; border-radius:999px; background:color-mix(in srgb,var(--accent) 16%,var(--surface)); }
+  .moderation-filters { display:grid; grid-template-columns:1.4fr 1fr auto; align-items:end; gap:1rem; }
+  .moderation-filter-actions { display:flex; gap:.55rem; }
+  .moderation-list { display:grid; gap:1rem; margin-top:1rem; }
+  .moderation-card { overflow-wrap:anywhere; }
+  .moderation-card-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.7rem; }
+  .moderation-card h2 { margin:0; font-size:1.15rem; }
+  .moderation-meta { color:var(--muted); font-size:.92rem; }
+  .moderation-body { white-space:pre-wrap; margin:1rem 0; padding:1rem; border-radius:12px; background:color-mix(in srgb,var(--background) 72%,var(--surface)); }
+  .moderation-body a { font-weight:750; }
+  .status-pill { border-radius:999px; padding:.25rem .65rem; font-size:.82rem; font-weight:850; background:color-mix(in srgb,var(--accent) 14%,var(--surface)); }
+  .moderation-actions { display:flex; flex-wrap:wrap; gap:.55rem; }
+  .moderation-actions button { min-height:44px; }
+  .danger-button { border-color:#a51f16 !important; color:#a51f16 !important; }
+  html[data-theme="dark"] .danger-button { border-color:#ffb4a8 !important; color:#ffb4a8 !important; }
+  .moderation-pagination { display:flex; align-items:center; justify-content:center; gap:1rem; margin-top:1.4rem; }
+  .empty-state { text-align:center; padding:2.5rem 1rem; }
+  @media (max-width:760px) {
+    .moderation-head { display:grid; }
+    .moderation-filters { grid-template-columns:1fr; }
+    .moderation-filter-actions .button { flex:1; }
+    .moderation-actions .button { flex:1 1 42%; }
+    .device-code strong { font-size:1.65rem; }
+  }
+</style>
+
+<script>
+  const root = document.querySelector('[data-moderation]') as HTMLElement;
+  const apiBase = (root.dataset.apiBase || '').replace(/\/$/, '');
+  const postTitles = JSON.parse(root.dataset.postTitles || '{}') as Record<string, string>;
+  const loginPanel = root.querySelector('[data-login-panel]') as HTMLElement;
+  const app = root.querySelector('[data-app]') as HTMLElement;
+  const session = root.querySelector('[data-session]') as HTMLElement;
+  const loginName = root.querySelector('[data-login-name]') as HTMLElement;
+  const loginButton = root.querySelector('[data-login]') as HTMLButtonElement;
+  const deviceBox = root.querySelector('[data-device-code]') as HTMLElement;
+  const userCode = root.querySelector('[data-user-code]') as HTMLElement;
+  const verificationLink = root.querySelector('[data-verification-link]') as HTMLAnchorElement;
+  const loginStatus = root.querySelector('[data-login-status]') as HTMLElement;
+  const loginError = root.querySelector('[data-login-error]') as HTMLElement;
+  const list = root.querySelector('[data-list]') as HTMLElement;
+  const listStatus = root.querySelector('[data-list-status]') as HTMLElement;
+  const filters = root.querySelector('[data-filters]') as HTMLFormElement;
+  const postSelect = filters.elements.namedItem('postSlug') as HTMLSelectElement;
+  const pagination = root.querySelector('[data-pagination]') as HTMLElement;
+  const pageLabel = root.querySelector('[data-page-label]') as HTMLElement;
+  const statusLabels: Record<string, string> = {
+    pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Đã từ chối', spam: 'Spam', all: 'Tất cả',
+  };
+  const reasonLabels: Record<string, string> = {
+    contains_link: 'chứa liên kết', contains_contact: 'chứa thông tin liên hệ',
+    spam_keyword: 'có từ khóa spam', repeated_characters: 'lặp ký tự', excessive_caps: 'quá nhiều chữ in hoa',
+  };
+  let currentStatus = 'pending';
+  let currentPage = 1;
+  let totalPages = 1;
+  let pollTimer: number | undefined;
+
+  function escapeHtml(value: unknown) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+    } as Record<string, string>)[char]);
+  }
+
+  function linkedBody(value: unknown) {
+    const escaped = escapeHtml(value);
+    return escaped.replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi, (match) => {
+      const href = match.startsWith('www.') ? `https://${match}` : match;
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer nofollow ugc">${match}</a>`;
+    });
+  }
+
+  async function api(path: string, options: RequestInit = {}) {
+    const response = await fetch(`${apiBase}${path}`, {
+      ...options,
+      credentials: 'include',
+      headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+    });
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  }
+
+  function showLogin(message = '') {
+    app.hidden = true;
+    session.hidden = true;
+    loginPanel.hidden = false;
+    loginError.hidden = !message;
+    loginError.textContent = message;
+  }
+
+  function showApp(login: string) {
+    loginPanel.hidden = true;
+    app.hidden = false;
+    session.hidden = false;
+    loginName.textContent = `@${login}`;
+  }
+
+  async function checkSession() {
+    if (!apiBase) { showLogin('Chưa kết nối hệ thống kiểm duyệt.'); return; }
+    const { response, data } = await api('/api/moderation/auth/me');
+    if (response.ok && data.authenticated) {
+      showApp(data.login);
+      await loadComments();
+    } else showLogin();
+  }
+
+  async function pollDevice(authId: string, intervalSeconds: number) {
+    const { response, data } = await api('/api/moderation/auth/device/poll', {
+      method: 'POST', body: JSON.stringify({ authId }),
+    });
+    if (response.ok && data.status === 'pending') {
+      loginStatus.textContent = 'Đang chờ anh xác nhận trên GitHub…';
+      pollTimer = window.setTimeout(() => pollDevice(authId, data.retryAfter || intervalSeconds),
+        Math.max(5, data.retryAfter || intervalSeconds) * 1000);
+      return;
+    }
+    loginButton.disabled = false;
+    if (response.ok && data.ok) {
+      deviceBox.hidden = true;
+      showApp(data.login);
+      await loadComments();
+      return;
+    }
+    showLogin(data.error || 'Đăng nhập chưa thành công.');
+  }
+
+  loginButton.addEventListener('click', async () => {
+    loginButton.disabled = true;
+    loginError.hidden = true;
+    deviceBox.hidden = true;
+    const { response, data } = await api('/api/moderation/auth/device/start', { method: 'POST', body: '{}' });
+    if (!response.ok) {
+      loginButton.disabled = false;
+      showLogin(data.error || 'Chưa tạo được mã đăng nhập GitHub.');
+      return;
+    }
+    userCode.textContent = data.userCode;
+    verificationLink.href = data.verificationUri;
+    deviceBox.hidden = false;
+    loginStatus.textContent = 'Đang chờ anh xác nhận trên GitHub…';
+    pollTimer = window.setTimeout(() => pollDevice(data.authId, data.interval), Math.max(5, data.interval) * 1000);
+  });
+
+  root.querySelector('[data-logout]')?.addEventListener('click', async () => {
+    if (pollTimer) window.clearTimeout(pollTimer);
+    await api('/api/moderation/auth/logout', { method: 'POST', body: '{}' });
+    list.innerHTML = '';
+    showLogin();
+  });
+
+  function actionButtons(comment: any) {
+    const actions: Array<[string, string, string]> = [];
+    if (comment.status !== 'approved') actions.push(['approved', 'Duyệt', 'button']);
+    if (comment.status === 'approved') actions.push(['pending', 'Ẩn khỏi bài', 'button secondary']);
+    if (comment.status !== 'rejected') actions.push(['rejected', 'Từ chối', 'button secondary']);
+    if (comment.status !== 'spam') actions.push(['spam', 'Đánh dấu spam', 'button secondary danger-button']);
+    if (comment.status !== 'pending' && comment.status !== 'approved') actions.push(['pending', 'Đưa về chờ duyệt', 'button secondary']);
+    return actions.map(([status, label, className]) =>
+      `<button class="${className}" type="button" data-action="${status}" data-id="${escapeHtml(comment.id)}">${label}</button>`).join('');
+  }
+
+  function renderComments(comments: any[]) {
+    if (!comments.length) {
+      list.innerHTML = '<div class="card empty-state"><h2>Không có bình luận nào</h2><p class="muted">Mục này hiện đang trống.</p></div>';
+      return;
+    }
+    list.innerHTML = comments.map((comment) => {
+      const title = postTitles[comment.postSlug] || comment.postSlug;
+      const reasons = String(comment.moderationReason || '').split(',').filter(Boolean)
+        .map((reason) => reasonLabels[reason] || reason).join(', ');
+      const created = new Date(comment.createdAt).toLocaleString('vi-VN');
+      return `<article class="card moderation-card">
+        <div class="moderation-card-head">
+          <h2>${escapeHtml(comment.authorName)}</h2>
+          <span class="status-pill">${escapeHtml(statusLabels[comment.status] || comment.status)}</span>
+        </div>
+        <p class="moderation-meta">
+          ${comment.authorEmail ? `${escapeHtml(comment.authorEmail)} · ` : ''}${escapeHtml(created)}<br>
+          Bài: <a href="/posts/${encodeURIComponent(comment.postSlug)}/" target="_blank" rel="noopener">${escapeHtml(title)}</a>
+          ${reasons ? `<br>Lý do chờ duyệt: ${escapeHtml(reasons)}` : ''}
+          ${comment.moderatedBy ? `<br>Kiểm duyệt bởi ${escapeHtml(comment.moderatedBy)}` : ''}
+        </p>
+        <div class="moderation-body">${linkedBody(comment.body)}</div>
+        <div class="moderation-actions">${actionButtons(comment)}</div>
+      </article>`;
+    }).join('');
+  }
+
+  async function loadComments() {
+    listStatus.textContent = 'Đang tải bình luận…';
+    const formData = new FormData(filters);
+    const params = new URLSearchParams({
+      status: currentStatus,
+      q: String(formData.get('q') || ''),
+      postSlug: String(formData.get('postSlug') || ''),
+      page: String(currentPage),
+      pageSize: '30',
+    });
+    const { response, data } = await api(`/api/moderation/comments?${params}`);
+    if (response.status === 401) { showLogin('Phiên đăng nhập đã hết hạn. Anh đăng nhập lại nhé.'); return; }
+    if (!response.ok) { listStatus.textContent = data.error || 'Chưa tải được bình luận.'; return; }
+    for (const [status, count] of Object.entries(data.counts || {})) {
+      const el = root.querySelector(`[data-count="${status}"]`);
+      if (el) el.textContent = String(count);
+    }
+    const selectedPost = postSelect.value;
+    postSelect.innerHTML = '<option value="">Tất cả bài viết</option>' + (data.posts || []).map((post: any) =>
+      `<option value="${escapeHtml(post.postSlug)}">${escapeHtml(postTitles[post.postSlug] || post.postSlug)} (${post.count})</option>`).join('');
+    postSelect.value = selectedPost;
+    totalPages = data.pagination?.totalPages || 1;
+    pagination.hidden = totalPages <= 1;
+    pageLabel.textContent = `Trang ${currentPage}/${totalPages}`;
+    (root.querySelector('[data-prev]') as HTMLButtonElement).disabled = currentPage <= 1;
+    (root.querySelector('[data-next]') as HTMLButtonElement).disabled = currentPage >= totalPages;
+    renderComments(data.comments || []);
+    listStatus.textContent = `${data.pagination?.total || 0} bình luận trong mục ${statusLabels[currentStatus]}.`;
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((button) => {
+    button.setAttribute('aria-selected', String(button.dataset.status === currentStatus));
+    button.addEventListener('click', async () => {
+      currentStatus = button.dataset.status || 'pending';
+      currentPage = 1;
+      root.querySelectorAll('[data-status]').forEach((item) =>
+        item.setAttribute('aria-selected', String((item as HTMLElement).dataset.status === currentStatus)));
+      await loadComments();
+    });
+  });
+
+  filters.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    currentPage = 1;
+    await loadComments();
+  });
+  root.querySelector('[data-refresh]')?.addEventListener('click', loadComments);
+  root.querySelector('[data-prev]')?.addEventListener('click', async () => { if (currentPage > 1) { currentPage--; await loadComments(); } });
+  root.querySelector('[data-next]')?.addEventListener('click', async () => { if (currentPage < totalPages) { currentPage++; await loadComments(); } });
+
+  list.addEventListener('click', async (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-action]');
+    if (!button) return;
+    const status = button.dataset.action || '';
+    if ((status === 'spam' || status === 'rejected') &&
+      !window.confirm(status === 'spam' ? 'Đánh dấu bình luận này là spam?' : 'Từ chối bình luận này?')) return;
+    button.disabled = true;
+    const { response, data } = await api(`/api/moderation/comments/${encodeURIComponent(button.dataset.id || '')}`, {
+      method: 'PATCH', body: JSON.stringify({ status }),
+    });
+    if (!response.ok) {
+      listStatus.textContent = data.error || 'Chưa cập nhật được bình luận.';
+      button.disabled = false;
+      return;
+    }
+    await loadComments();
+  });
+
+  checkSession();
+</script>

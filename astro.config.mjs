@@ -7,7 +7,7 @@ export default defineConfig({
   site,
   output: 'static',
   trailingSlash: 'always',
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/moderation/') })],
   markdown: {
     shikiConfig: { theme: 'github-light' },
   },

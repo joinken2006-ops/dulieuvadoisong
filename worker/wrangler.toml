@@ -7,6 +7,8 @@ workers_dev = true
 ALLOWED_ORIGINS = "https://vuvankhanh.pages.dev"
 ALLOW_PAGES_PREVIEW_ORIGINS = "true"
 SITE_URL = "https://vuvankhanh.pages.dev"
+GITHUB_MODERATION_CLIENT_ID = "Iv23liZMRJIVunvVP2fN"
+MODERATOR_GITHUB_LOGIN = "joinken2006-ops"
 
 [[d1_databases]]
 binding = "DB"

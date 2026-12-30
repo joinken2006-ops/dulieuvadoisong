@@ -69,3 +69,25 @@ test('form timing rejects instant bot submissions', () => {
   assert.equal(formTimingLooksHuman(1000, 1500), false);
   assert.equal(formTimingLooksHuman(1000, 4000), true);
 });
+
+import { canTransitionComment, escapeHtml, moderationListParams, parseCookies } from '../worker/src/moderation.js';
+
+test('moderation status transitions are validated', () => {
+  assert.equal(canTransitionComment('pending', 'approved'), true);
+  assert.equal(canTransitionComment('approved', 'pending'), true);
+  assert.equal(canTransitionComment('pending', 'pending'), false);
+  assert.equal(canTransitionComment('pending', 'deleted'), false);
+});
+
+test('moderation list params clamp pagination and reject bad status', () => {
+  const params = moderationListParams(new URLSearchParams('status=spam&page=0&pageSize=999&q=test'));
+  assert.equal(params.status, 'spam');
+  assert.equal(params.page, 1);
+  assert.equal(params.pageSize, 100);
+  assert.equal(moderationListParams(new URLSearchParams('status=bad')).status, null);
+});
+
+test('moderation helpers parse cookies and escape HTML', () => {
+  assert.equal(parseCookies('a=1; vvk_moderation_session=abc%20def').vvk_moderation_session, 'abc def');
+  assert.equal(escapeHtml('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
+});

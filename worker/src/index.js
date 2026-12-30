@@ -1,5 +1,6 @@
 import { hmacSha256Hex, sha256Hex, timingSafeEqual, verifyGitHubSignature } from './security.js';
 import { classifyComment, formTimingLooksHuman, isAllowedOrigin, validEmail, validSlug } from './policy.js';
+import { canTransitionComment, isCommentStatus, moderationListParams, parseCookies } from './moderation.js';
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
   status,
@@ -11,6 +12,7 @@ function corsHeaders(request, env) {
   const headers = {
     'access-control-allow-methods': 'GET,POST,PUT,PATCH,OPTIONS',
     'access-control-allow-headers': 'content-type,authorization,idempotency-key,x-actor',
+    'access-control-allow-credentials': 'true',
     'access-control-max-age': '86400',
     'vary': 'Origin',
   };
@@ -132,6 +134,63 @@ async function notifyCommentCreated(env, comment) {
     headers: { 'content-type': 'application/json', 'x-signature': `sha256=${signature}` },
     body: payload,
   }).catch(() => undefined);
+}
+
+
+const SESSION_COOKIE = 'vvk_moderation_session';
+const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
+
+function randomToken(bytes = 32) {
+  const data = new Uint8Array(bytes);
+  crypto.getRandomValues(data);
+  return [...data].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function sessionCookie(value, maxAge = SESSION_MAX_AGE) {
+  return `${SESSION_COOKIE}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=None`;
+}
+
+async function encryptionKey(env) {
+  const material = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.IP_HASH_SALT || 'local-dev-moderation-key'));
+  return crypto.subtle.importKey('raw', material, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+function bytesToBase64(bytes) { return btoa(String.fromCharCode(...bytes)); }
+function base64ToBytes(value) { return Uint8Array.from(atob(value), (c) => c.charCodeAt(0)); }
+async function encryptText(env, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await encryptionKey(env), new TextEncoder().encode(text));
+  return `${bytesToBase64(iv)}.${bytesToBase64(new Uint8Array(cipher))}`;
+}
+async function decryptText(env, value) {
+  const [iv, cipher] = String(value).split('.');
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64ToBytes(iv) }, await encryptionKey(env), base64ToBytes(cipher));
+  return new TextDecoder().decode(plain);
+}
+
+async function moderationActor(request, env) {
+  const tokenActor = requireScope(request, env, 'comments:moderate');
+  if (tokenActor) return { name: tokenActor.name, login: tokenActor.name, via: 'api_token' };
+  const token = parseCookies(request.headers.get('cookie') || '')[SESSION_COOKIE];
+  if (!token) return null;
+  const tokenHash = await sha256Hex(token);
+  const row = await env.DB.prepare(
+    'SELECT id, github_login AS login, expires_at AS expiresAt FROM moderation_sessions WHERE token_hash = ?',
+  ).bind(tokenHash).first();
+  if (!row || Date.parse(row.expiresAt) <= Date.now()) {
+    if (row) await env.DB.prepare('DELETE FROM moderation_sessions WHERE id = ?').bind(row.id).run();
+    return null;
+  }
+  await env.DB.prepare('UPDATE moderation_sessions SET last_seen_at = ? WHERE id = ?').bind(now(), row.id).run();
+  return { name: `github:${row.login}`, login: row.login, via: 'github' };
+}
+
+async function githubJson(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { accept: 'application/vnd.github+json', 'user-agent': 'Goc-viet-Vu-Van-Khanh', ...(options.headers || {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  return { response, data };
 }
 
 
@@ -344,6 +403,190 @@ export default {
           await audit(env, actor.name, 'settings.update', 'site_settings', 'site', { keys: Object.keys(body.settings) });
           return json({ ok: true, note: 'D1 override saved. Git src/config/site.json remains the static-build source of truth until a sync job commits it.' }, 200, cors);
         });
+      }
+
+
+      if (url.pathname.startsWith('/api/moderation/')) {
+        const noStore = { ...cors, 'cache-control': 'no-store' };
+        if (!hasAllowedOrigin(request, env)) return json({ error: 'Nguồn gửi không được phép' }, 403, noStore);
+
+        if (url.pathname === '/api/moderation/auth/device/start' && request.method === 'POST') {
+          const hash = await ipHash(request, env);
+          if (!(await checkRateLimit(env, 'moderation-auth-start', hash, [
+            { windowMs: 10 * 60 * 1000, max: 10 },
+            { windowMs: 24 * 60 * 60 * 1000, max: 50 },
+          ]))) return json({ error: 'Thử đăng nhập quá nhiều lần. Vui lòng chờ rồi thử lại.' }, 429, noStore);
+          const clientId = env.GITHUB_MODERATION_CLIENT_ID || 'Iv23liZMRJIVunvVP2fN';
+          const { response, data } = await githubJson('https://github.com/login/device/code', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({ client_id: clientId }),
+          });
+          if (!response.ok || !data.device_code || !data.user_code) {
+            const setupRequired = data.error === 'device_flow_disabled';
+            return json({
+              error: setupRequired
+                ? 'GitHub App chưa bật Enable Device Flow. Hãy bật tùy chọn này trong cài đặt GitHub App rồi thử lại.'
+                : 'Chưa tạo được mã đăng nhập GitHub. Vui lòng thử lại.',
+              code: data.error || 'github_device_error',
+              setupRequired,
+            }, setupRequired ? 409 : 502, noStore);
+          }
+          const authId = id('device');
+          const expiresAt = new Date(Date.now() + Number(data.expires_in || 900) * 1000).toISOString();
+          await env.DB.prepare('DELETE FROM moderation_device_auth WHERE expires_at <= ?').bind(now()).run();
+          await env.DB.prepare(
+            `INSERT INTO moderation_device_auth
+             (id, device_code_encrypted, ip_hash, interval_seconds, expires_at, created_at)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+          ).bind(authId, await encryptText(env, data.device_code), hash,
+            Math.max(5, Number(data.interval || 5)), expiresAt, now()).run();
+          return json({
+            authId,
+            userCode: data.user_code,
+            verificationUri: data.verification_uri || 'https://github.com/login/device',
+            expiresIn: Number(data.expires_in || 900),
+            interval: Math.max(5, Number(data.interval || 5)),
+          }, 201, noStore);
+        }
+
+        if (url.pathname === '/api/moderation/auth/device/poll' && request.method === 'POST') {
+          const body = await readJson(request);
+          const authId = cleanText(body.authId, 120);
+          const hash = await ipHash(request, env);
+          const row = await env.DB.prepare(
+            `SELECT id, device_code_encrypted AS encrypted, ip_hash AS ipHash,
+                    interval_seconds AS intervalSeconds, last_polled_at AS lastPolledAt, expires_at AS expiresAt
+             FROM moderation_device_auth WHERE id = ?`,
+          ).bind(authId).first();
+          if (!row || row.ipHash !== hash || Date.parse(row.expiresAt) <= Date.now()) {
+            if (row) await env.DB.prepare('DELETE FROM moderation_device_auth WHERE id = ?').bind(row.id).run();
+            return json({ error: 'Mã đăng nhập đã hết hạn. Hãy tạo mã mới.' }, 410, noStore);
+          }
+          if (row.lastPolledAt && Date.now() - Date.parse(row.lastPolledAt) < row.intervalSeconds * 1000) {
+            return json({ status: 'pending', retryAfter: row.intervalSeconds }, 200, noStore);
+          }
+          await env.DB.prepare('UPDATE moderation_device_auth SET last_polled_at = ? WHERE id = ?').bind(now(), row.id).run();
+          const clientId = env.GITHUB_MODERATION_CLIENT_ID || 'Iv23liZMRJIVunvVP2fN';
+          let deviceCode;
+          try { deviceCode = await decryptText(env, row.encrypted); } catch {
+            await env.DB.prepare('DELETE FROM moderation_device_auth WHERE id = ?').bind(row.id).run();
+            return json({ error: 'Mã đăng nhập không còn hợp lệ. Hãy tạo mã mới.' }, 410, noStore);
+          }
+          const { data } = await githubJson('https://github.com/login/oauth/access_token', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+            body: JSON.stringify({
+              client_id: clientId,
+              device_code: deviceCode,
+              grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+            }),
+          });
+          if (data.error === 'authorization_pending' || data.error === 'slow_down') {
+            return json({ status: 'pending', retryAfter: data.error === 'slow_down' ? row.intervalSeconds + 5 : row.intervalSeconds }, 200, noStore);
+          }
+          await env.DB.prepare('DELETE FROM moderation_device_auth WHERE id = ?').bind(row.id).run();
+          if (!data.access_token) {
+            return json({ error: data.error === 'access_denied' ? 'Bạn đã từ chối đăng nhập GitHub.' : 'Đăng nhập GitHub chưa thành công. Hãy tạo mã mới.' }, 401, noStore);
+          }
+          const authHeaders = { authorization: `Bearer ${data.access_token}` };
+          const userResult = await githubJson('https://api.github.com/user', { headers: authHeaders });
+          const login = userResult.data.login || '';
+          const allowedLogin = env.MODERATOR_GITHUB_LOGIN || 'joinken2006-ops';
+          if (!userResult.response.ok || login.toLowerCase() !== allowedLogin.toLowerCase()) {
+            return json({ error: 'Tài khoản GitHub này không có quyền kiểm duyệt.' }, 403, noStore);
+          }
+          const repoResult = await githubJson('https://api.github.com/repos/joinken2006-ops/dulieuvadoisong', { headers: authHeaders });
+          const permissions = repoResult.data.permissions || {};
+          if (!repoResult.response.ok || !(permissions.admin || permissions.push || permissions.maintain)) {
+            return json({ error: 'Tài khoản GitHub chưa có quyền quản trị kho bài viết.' }, 403, noStore);
+          }
+          const sessionToken = randomToken();
+          const timestamp = now();
+          const expiresAt = new Date(Date.now() + SESSION_MAX_AGE * 1000).toISOString();
+          await env.DB.prepare('DELETE FROM moderation_sessions WHERE expires_at <= ?').bind(timestamp).run();
+          await env.DB.prepare(
+            `INSERT INTO moderation_sessions (id, token_hash, github_login, created_at, expires_at, last_seen_at)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+          ).bind(id('session'), await sha256Hex(sessionToken), login, timestamp, expiresAt, timestamp).run();
+          await audit(env, `github:${login}`, 'moderation.login', 'moderation_session', login, {});
+          return json({ ok: true, login, expiresAt }, 200, { ...noStore, 'set-cookie': sessionCookie(sessionToken) });
+        }
+
+        if (url.pathname === '/api/moderation/auth/me' && request.method === 'GET') {
+          const actor = await moderationActor(request, env);
+          if (!actor) return json({ authenticated: false }, 401, noStore);
+          return json({ authenticated: true, login: actor.login, via: actor.via }, 200, noStore);
+        }
+
+        if (url.pathname === '/api/moderation/auth/logout' && request.method === 'POST') {
+          const token = parseCookies(request.headers.get('cookie') || '')[SESSION_COOKIE];
+          if (token) await env.DB.prepare('DELETE FROM moderation_sessions WHERE token_hash = ?').bind(await sha256Hex(token)).run();
+          return json({ ok: true }, 200, { ...noStore, 'set-cookie': sessionCookie('', 0) });
+        }
+
+        const actor = await moderationActor(request, env);
+        if (!actor) return json({ error: 'Cần đăng nhập để kiểm duyệt bình luận.' }, 401, noStore);
+
+        if (url.pathname === '/api/moderation/comments' && request.method === 'GET') {
+          const params = moderationListParams(url.searchParams);
+          if (!params.status || (params.postSlug && !validSlug(params.postSlug))) {
+            return json({ error: 'Bộ lọc không hợp lệ' }, 400, noStore);
+          }
+          const where = [];
+          const binds = [];
+          if (params.status !== 'all') { where.push('status = ?'); binds.push(params.status); }
+          if (params.postSlug) { where.push('post_slug = ?'); binds.push(params.postSlug); }
+          if (params.q) {
+            where.push('(lower(author_name) LIKE ? OR lower(coalesce(author_email, \'\')) LIKE ? OR lower(body) LIKE ? OR lower(post_slug) LIKE ?)');
+            const like = `%${params.q.toLowerCase().replace(/[%_\\]/g, '\\$&')}%`;
+            binds.push(like, like, like, like);
+          }
+          const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+          const totalRow = await env.DB.prepare(`SELECT COUNT(*) AS count FROM comments ${whereSql}`).bind(...binds).first();
+          const offset = (params.page - 1) * params.pageSize;
+          const { results } = await env.DB.prepare(
+            `SELECT id, post_slug AS postSlug, parent_id AS parentId, author_name AS authorName,
+                    author_email AS authorEmail, body, status, moderation_reason AS moderationReason,
+                    created_at AS createdAt, moderated_at AS moderatedAt, moderated_by AS moderatedBy
+             FROM comments ${whereSql}
+             ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC
+             LIMIT ? OFFSET ?`,
+          ).bind(...binds, params.pageSize, offset).all();
+          const { results: countRows } = await env.DB.prepare(
+            'SELECT status, COUNT(*) AS count FROM comments GROUP BY status',
+          ).all();
+          const counts = { pending: 0, approved: 0, rejected: 0, spam: 0, all: 0 };
+          for (const row of countRows) { counts[row.status] = Number(row.count || 0); counts.all += Number(row.count || 0); }
+          const { results: postRows } = await env.DB.prepare(
+            'SELECT post_slug AS postSlug, COUNT(*) AS count FROM comments GROUP BY post_slug ORDER BY count DESC, post_slug ASC LIMIT 100',
+          ).all();
+          return json({
+            comments: results, counts, posts: postRows,
+            pagination: { page: params.page, pageSize: params.pageSize, total: Number(totalRow?.count || 0),
+              totalPages: Math.max(1, Math.ceil(Number(totalRow?.count || 0) / params.pageSize)) },
+          }, 200, noStore);
+        }
+
+        const moderationMatch = url.pathname.match(/^\/api\/moderation\/comments\/([^/]+)$/);
+        if (moderationMatch && request.method === 'PATCH') {
+          const body = await readJson(request);
+          if (!isCommentStatus(body.status)) return json({ error: 'Trạng thái không hợp lệ' }, 400, noStore);
+          const existing = await env.DB.prepare('SELECT id, status FROM comments WHERE id = ?').bind(moderationMatch[1]).first();
+          if (!existing) return json({ error: 'Không tìm thấy bình luận' }, 404, noStore);
+          if (!canTransitionComment(existing.status, body.status)) {
+            return json({ error: 'Không thể chuyển bình luận sang trạng thái này.' }, 409, noStore);
+          }
+          const timestamp = now();
+          await env.DB.prepare(
+            'UPDATE comments SET status = ?, moderated_at = ?, moderated_by = ? WHERE id = ?',
+          ).bind(body.status, timestamp, actor.name, existing.id).run();
+          await audit(env, actor.name, 'comment.moderate', 'comment', existing.id,
+            { from: existing.status, to: body.status, note: cleanText(body.note, 300) });
+          return json({ ok: true, id: existing.id, status: body.status, moderatedAt: timestamp }, 200, noStore);
+        }
+
+        return json({ error: 'Không tìm thấy chức năng kiểm duyệt' }, 404, noStore);
       }
 
       if (url.pathname === '/api/admin/comments' && request.method === 'GET') {
