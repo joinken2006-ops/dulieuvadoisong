@@ -46,7 +46,9 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
           ? 'Đã ghi nhận. Hãy kiểm tra hộp thư và bấm xác nhận đăng ký.'
           : data.status === 'confirmed'
             ? 'Email này đã được xác nhận đăng ký trước đó.'
-            : 'Đã ghi nhận email. Thư xác nhận sẽ được gửi khi dịch vụ email chính thức được kết nối.';
+            : data.emailConfirmationError
+              ? 'Đã ghi nhận email nhưng thư xác nhận chưa gửi được. Vui lòng thử đăng ký lại sau ít phút.'
+              : 'Đã ghi nhận email. Thư xác nhận sẽ được gửi khi dịch vụ email chính thức được kết nối.';
         form.reset();
         if (started) started.value = String(Date.now());
         (window as any).turnstile?.reset?.();

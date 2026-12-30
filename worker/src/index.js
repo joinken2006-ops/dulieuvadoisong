@@ -1,6 +1,7 @@
 import { hmacSha256Hex, sha256Hex, timingSafeEqual, verifyGitHubSignature } from './security.js';
 import { classifyComment, formTimingLooksHuman, isAllowedOrigin, validEmail, validSlug } from './policy.js';
 import { canTransitionComment, isCommentStatus, moderationListParams, parseCookies } from './moderation.js';
+import { buildButtondownSubscriberPayload, buttondownErrorStatus } from './buttondown.js';
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
   status,
@@ -200,12 +201,15 @@ function emailProvider(env) {
   return null;
 }
 
-async function syncSubscriberToProvider(env, email, source) {
+async function syncSubscriberToProvider(env, email, source, request) {
   const provider = emailProvider(env);
   if (!provider) return { provider: null, status: 'not_configured', confirmationEmailSent: false };
   try {
     let response;
     if (provider === 'buttondown') {
+      const siteUrl = env.SITE_URL || 'https://vuvankhanh.pages.dev';
+      let referrerUrl = '';
+      try { referrerUrl = new URL(source || '/', siteUrl).toString(); } catch { referrerUrl = siteUrl; }
       response = await fetch('https://api.buttondown.com/v1/subscribers', {
         method: 'POST',
         headers: {
@@ -213,11 +217,13 @@ async function syncSubscriberToProvider(env, email, source) {
           'content-type': 'application/json',
           'x-buttondown-collision-behavior': 'add',
         },
-        body: JSON.stringify({
-          email_address: email,
-          tags: ['goc-viet-vu-van-khanh'],
-          metadata: { source: source || 'website' },
-        }),
+        body: JSON.stringify(buildButtondownSubscriberPayload({
+          email,
+          source,
+          ipAddress: request?.headers.get('cf-connecting-ip') || '',
+          referrerUrl,
+          tagsEnabled: String(env.BUTTONDOWN_TAGS_ENABLED || '').toLowerCase() === 'true',
+        })),
       });
     } else {
       response = await fetch('https://api.brevo.com/v3/contacts/doubleOptinConfirmation', {
@@ -231,7 +237,13 @@ async function syncSubscriberToProvider(env, email, source) {
         }),
       });
     }
-    if (!response.ok) return { provider, status: `error_${response.status}`, confirmationEmailSent: false };
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      const status = provider === 'buttondown'
+        ? buttondownErrorStatus(response.status, data)
+        : `error_${response.status}`;
+      return { provider, status, confirmationEmailSent: false };
+    }
     return { provider, status: 'pending_confirmation', confirmationEmailSent: true };
   } catch {
     return { provider, status: 'error_network', confirmationEmailSent: false };
@@ -338,7 +350,7 @@ export default {
           }
           const confirmationTokenHash = await sha256Hex(crypto.randomUUID() + crypto.randomUUID());
           const unsubscribeTokenHash = await sha256Hex(crypto.randomUUID() + crypto.randomUUID());
-          const sync = await syncSubscriberToProvider(env, email, source);
+          const sync = await syncSubscriberToProvider(env, email, source, request);
           const timestamp = now();
           await env.DB.prepare(
             `INSERT INTO subscribers
@@ -358,6 +370,7 @@ export default {
             ok: true,
             status: 'pending_confirmation',
             emailConfirmationSent: sync.confirmationEmailSent,
+            emailConfirmationError: Boolean(sync.provider && !sync.confirmationEmailSent),
             providerConfigured: Boolean(sync.provider),
           }, 201, cors);
         }, cors);

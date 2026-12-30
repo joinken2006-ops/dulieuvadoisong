@@ -91,3 +91,25 @@ test('moderation helpers parse cookies and escape HTML', () => {
   assert.equal(parseCookies('a=1; vvk_moderation_session=abc%20def').vvk_moderation_session, 'abc def');
   assert.equal(escapeHtml('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
 });
+
+import { buildButtondownSubscriberPayload, buttondownErrorStatus } from '../worker/src/buttondown.js';
+
+test('Buttondown payload omits tags by default and requests double opt-in', () => {
+  const payload = buildButtondownSubscriberPayload({
+    email: 'Reader@Example.com', source: '/', ipAddress: '203.0.113.10',
+    referrerUrl: 'https://vuvankhanh.pages.dev/',
+  });
+  assert.equal(payload.email_address, 'reader@example.com');
+  assert.equal(payload.type, 'unactivated');
+  assert.equal(payload.ip_address, '203.0.113.10');
+  assert.equal('tags' in payload, false);
+  assert.deepEqual(buildButtondownSubscriberPayload({
+    email: 'reader@example.com', source: '/', tagsEnabled: true,
+  }).tags, ['goc-viet-vu-van-khanh']);
+});
+
+test('Buttondown error status keeps only a sanitized provider code', () => {
+  assert.equal(buttondownErrorStatus(403, { code: 'feature_disabled' }), 'error_403_feature_disabled');
+  assert.equal(buttondownErrorStatus(400, { code: 'newsletter_not_accepting_subscribers' }), 'error_400_newsletter_not_accepting_subscribers');
+  assert.equal(buttondownErrorStatus(400, { detail: 'private detail' }), 'error_400');
+});
