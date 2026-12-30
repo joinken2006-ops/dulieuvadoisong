@@ -1,0 +1,53 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { categoryBySlug, formatDate, readingMinutes, siteSettings } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', ({ data }) => data.status === 'published');
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const category = categoryBySlug(post.data.category);
+const seriesPosts = post.data.series
+  ? (await getCollection('posts', ({ data }) => data.status === 'published' && data.series === post.data.series))
+      .sort((a, b) => (a.data.seriesOrder ?? 99) - (b.data.seriesOrder ?? 99))
+  : [];
+const index = seriesPosts.findIndex((item) => item.id === post.id);
+const previous = index > 0 ? seriesPosts[index - 1] : null;
+const next = index >= 0 && index < seriesPosts.length - 1 ? seriesPosts[index + 1] : null;
+---
+<BaseLayout title={post.data.title} description={post.data.description} type="article" canonical={post.data.canonicalUrl}>
+  <article>
+    <header class="article-hero"><div class="narrow">
+      <p class="eyebrow">{post.data.seriesLabel || category?.name}</p>
+      <h1>{post.data.title}</h1>
+      <p class="description">{post.data.description}</p>
+      <p class="muted">Bởi {post.data.author} · Đăng {formatDate(post.data.pubDate)} · Cập nhật {formatDate(post.data.updatedDate || post.data.pubDate)} · Khoảng {readingMinutes(post.body)} phút đọc</p>
+      <p>{post.data.tags.map((tag) => <span class="pill">{tag}</span>)}</p>
+    </div></header>
+
+    <div class="container article-layout">
+      <aside class="card toc" aria-label="Mục lục bài viết">
+        <strong>Trong bài này</strong>
+        <ol>{headings.filter((heading) => heading.depth === 2).map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ol>
+        {post.data.series && <p><a href="/series/ai-lay-mat-dua-con-thu-hai/">← Mục lục chuỗi bài</a></p>}
+      </aside>
+      <div>
+        <div class="prose"><Content /></div>
+        <div class="notice">
+          <strong>Bản quyền:</strong> Bài viết thuộc về {siteSettings.copyrightHolder}. Vui lòng không đăng lại toàn văn khi chưa được phép. Trích dẫn ngắn cần ghi rõ tác giả và liên kết về bài gốc. Xem <a href="/copyright/">chính sách bản quyền & DMCA</a>.
+        </div>
+        <nav class="prev-next" aria-label="Bài trước và bài tiếp theo">
+          {previous ? <a class="card" href={`/posts/${previous.id}/`}>← {previous.data.seriesLabel}<br /><strong>{previous.data.title}</strong></a> : <span></span>}
+          {next ? <a class="card" href={`/posts/${next.id}/`}>{next.data.seriesLabel} →<br /><strong>{next.data.title}</strong></a> : <span></span>}
+        </nav>
+        <Comments slug={post.id} />
+        <div style="margin-top:1rem"><Newsletter /></div>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

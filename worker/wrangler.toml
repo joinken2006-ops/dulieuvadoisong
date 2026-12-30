@@ -1,0 +1,26 @@
+name = "du-lieu-doi-song-api"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://du-lieu-doi-song.pages.dev,http://localhost:4321"
+SITE_URL = "https://du-lieu-doi-song.pages.dev"
+
+# Create with: npx wrangler d1 create du-lieu-doi-song
+# Then replace database_id with the real ID returned by Cloudflare.
+[[d1_databases]]
+binding = "DB"
+database_name = "du-lieu-doi-song"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Create with: npx wrangler r2 bucket create du-lieu-doi-song-media
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "du-lieu-doi-song-media"
+
+# Secrets are set with `wrangler secret put`, never committed:
+# ADMIN_API_TOKEN, MUSE_API_TOKEN, GITHUB_WEBHOOK_SECRET,
+# INTERNAL_WEBHOOK_SECRET, TURNSTILE_SECRET_KEY, IP_HASH_SALT,
+# CLOUDFLARE_DEPLOY_HOOK_URL (optional)

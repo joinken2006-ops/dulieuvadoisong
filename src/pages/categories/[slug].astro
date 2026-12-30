@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { siteSettings } from '../../lib/site';
+
+export function getStaticPaths() {
+  return siteSettings.categories.map((category) => ({ params: { slug: category.slug }, props: { category } }));
+}
+const { category } = Astro.props;
+const posts = (await getCollection('posts', ({ data }) => data.status === 'published' && data.category === category.slug))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+---
+<BaseLayout title={category.name} description={category.description}>
+  <section class="section"><div class="container">
+    <p class="eyebrow">Chuyên mục cá nhân</p>
+    <h1>{category.name}</h1>
+    <p class="lead muted">{category.description}</p>
+    {posts.length ? <div class="grid three">{posts.map((post) => <PostCard post={post} />)}</div> : <div class="notice">Chuyên mục này đang được chuẩn bị. Tôi sẽ đăng bài khi có nội dung đủ sâu, không đăng cho đủ số lượng.</div>}
+  </div></section>
+</BaseLayout>

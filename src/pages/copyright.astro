@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteSettings } from '../lib/site';
+---
+<BaseLayout title="Bản quyền & DMCA" description="Chính sách sử dụng lại nội dung và quy trình báo cáo sao chép.">
+  <section class="section"><div class="narrow prose">
+    <p class="eyebrow">Bản quyền</p><h1>Bản quyền & DMCA</h1>
+    <p>Trừ khi có ghi chú khác, bài viết, cấu trúc chuỗi bài và nội dung gốc trên website thuộc về {siteSettings.copyrightHolder}.</p>
+    <h2>Được phép</h2>
+    <ul><li>Chia sẻ liên kết bài viết.</li><li>Trích dẫn ngắn để bình luận, nghiên cứu hoặc phản biện, có ghi tác giả và liên kết bài gốc.</li></ul>
+    <h2>Cần xin phép</h2>
+    <ul><li>Đăng lại toàn văn hoặc phần lớn bài viết.</li><li>Dùng nội dung cho mục đích thương mại, sách, khóa học hoặc sản phẩm truyền thông.</li><li>Sửa đổi rồi trình bày như nội dung của bên khác.</li></ul>
+    <h2>Báo cáo sao chép</h2>
+    <p>Khi phát hiện nội dung bị sao chép, tôi sẽ lưu bằng chứng, liên hệ chủ website/hosting/nền tảng và gửi yêu cầu gỡ bỏ theo quy trình DMCA hoặc quy định pháp luật áp dụng. Badge DMCA sẽ chỉ được gắn sau khi tài khoản DMCA thật được tạo và xác minh; bản local không giả lập badge chính thức.</p>
+    <p>{siteSettings.contactEmail ? `Liên hệ bản quyền: ${siteSettings.contactEmail}` : 'Email liên hệ bản quyền sẽ được cập nhật trước khi public.'}</p>
+  </div></section>
+</BaseLayout>

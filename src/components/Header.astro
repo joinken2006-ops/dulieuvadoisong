@@ -1,0 +1,17 @@
+---
+import { siteSettings, visibleCategories } from '../lib/site';
+---
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">
+      <strong>{siteSettings.siteName}</strong>
+      <span>{siteSettings.slogan}</span>
+    </a>
+    <nav class="nav" aria-label="Điều hướng chính">
+      <a href="/">Trang chủ</a>
+      <a href="/series/ai-lay-mat-dua-con-thu-hai/">Chuỗi bài</a>
+      {visibleCategories.slice(0, 3).map((category) => <a href={`/categories/${category.slug}/`}>{category.name}</a>)}
+      <a href="/about/">Giới thiệu</a>
+    </nav>
+  </div>
+</header>

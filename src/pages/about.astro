@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteSettings } from '../lib/site';
+---
+<BaseLayout title="Giới thiệu người viết" description={siteSettings.authorBio}>
+  <section class="section"><div class="narrow prose">
+    <p class="eyebrow">Giới thiệu</p>
+    <h1>Đây là góc viết cá nhân của {siteSettings.authorName}</h1>
+    <p>{siteSettings.authorBio}</p>
+    <p>{siteSettings.personalNote}</p>
+    <h2>Nguyên tắc biên tập</h2>
+    <ul>
+      <li>Không tự nhận là báo chí và không tổng hợp tin từ các báo.</li>
+      <li>Dữ kiện quan trọng phải có nguồn; dự báo phải ghi rõ là dự báo.</li>
+      <li>Phân biệt dữ kiện, suy luận và quan điểm cá nhân.</li>
+      <li>Không đổ lỗi cho phụ nữ, người trẻ hay một nhóm xã hội chỉ để có tiêu đề gây tranh cãi.</li>
+      <li>Khi phát hiện sai sót, sửa bài và ghi ngày cập nhật.</li>
+    </ul>
+    <h2>Liên hệ</h2>
+    <p>{siteSettings.contactEmail ? `Email: ${siteSettings.contactEmail}` : 'Email liên hệ sẽ được cập nhật trước khi public chính thức.'}</p>
+  </div></section>
+</BaseLayout>

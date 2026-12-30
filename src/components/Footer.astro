@@ -1,0 +1,29 @@
+---
+import { siteSettings, visibleCategories } from '../lib/site';
+const year = new Date().getFullYear();
+---
+<footer class="footer">
+  <div class="container footer-grid">
+    <div>
+      <strong>{siteSettings.siteName}</strong>
+      <p class="muted">{siteSettings.slogan}. Nội dung là bài viết và phân tích theo sở thích cá nhân, có dẫn nguồn khi sử dụng dữ liệu.</p>
+      <p>© {year} {siteSettings.copyrightHolder}. Bảo lưu mọi quyền.</p>
+    </div>
+    <div>
+      <strong>Chuyên mục</strong>
+      <ul>
+        {visibleCategories.map((category) => <li><a href={`/categories/${category.slug}/`}>{category.name}</a></li>)}
+      </ul>
+    </div>
+    <div>
+      <strong>Nguyên tắc</strong>
+      <ul>
+        <li><a href="/about/">Giới thiệu người viết</a></li>
+        <li><a href="/comment-policy/">Chính sách bình luận</a></li>
+        <li><a href="/copyright/">Bản quyền & DMCA</a></li>
+        <li><a href="/privacy/">Quyền riêng tư</a></li>
+        <li><a href="/rss.xml">RSS</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { SiteStore, parseMarkdown, serializeMarkdown } from '../tools/mcp/core.mjs';
+import { hmacSha256Hex, verifyGitHubSignature } from '../worker/src/security.js';
+
+async function fixture() {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'du-lieu-doi-song-'));
+  await mkdir(path.join(root, 'src/content/posts'), { recursive: true });
+  await mkdir(path.join(root, 'src/config'), { recursive: true });
+  await writeFile(path.join(root, 'src/config/site.json'), JSON.stringify({
+    siteName: 'Test', colors: { primary: '#14532d' }, layout: {}, categories: [{ slug: 'dan-so', name: 'Dân số', visible: true, order: 1 }],
+  }));
+  return new SiteStore(root);
+}
+
+test('frontmatter round trip', () => {
+  const source = serializeMarkdown({ title: 'Bài thử', status: 'draft', tags: ['a'] }, 'Nội dung');
+  const parsed = parseMarkdown(source);
+  assert.equal(parsed.data.title, 'Bài thử');
+  assert.equal(parsed.body.trim(), 'Nội dung');
+});
+
+test('draft approval publish workflow and idempotency', async () => {
+  const store = await fixture();
+  const created = await store.createDraft({
+    slug: 'bai-thu', title: 'Bài thử', description: 'Mô tả', body: 'Nội dung', category: 'dan-so', idempotencyKey: 'create-1',
+  });
+  const repeated = await store.createDraft({
+    slug: 'bai-thu', title: 'Không ghi đè', description: 'Mô tả', body: 'Khác', category: 'dan-so', idempotencyKey: 'create-1',
+  });
+  assert.deepEqual(repeated, created);
+  await assert.rejects(() => store.publishPost('bai-thu', { approvedBy: 'join', confirm: true }), /Không thể chuyển/);
+  await store.requestReview('bai-thu');
+  await store.approvePost('bai-thu', 'join');
+  const published = await store.publishPost('bai-thu', { approvedBy: 'join', confirm: true, idempotencyKey: 'publish-1' });
+  assert.equal(published.status, 'published');
+});
+
+test('settings validation rejects invalid color', async () => {
+  const store = await fixture();
+  await assert.rejects(() => store.updateSiteSettings({ colors: { primary: 'green' } }), /#RRGGBB/);
+});
+
+test('GitHub webhook HMAC verification', async () => {
+  const payload = JSON.stringify({ ref: 'refs/heads/main' });
+  const signature = await hmacSha256Hex('secret', payload);
+  assert.equal(await verifyGitHubSignature('secret', payload, `sha256=${signature}`), true);
+  assert.equal(await verifyGitHubSignature('secret', payload, 'sha256=bad'), false);
+});

@@ -1,0 +1,34 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { formatDate, readingMinutes } from '../../lib/site';
+const posts = (await getCollection('posts', ({ data }) => data.status === 'published' && data.series === 'ai-lay-mat-dua-con-thu-hai'))
+  .sort((a, b) => (a.data.seriesOrder ?? 99) - (b.data.seriesOrder ?? 99));
+---
+<BaseLayout title="Ai lấy mất đứa con thứ hai?" description="Chuỗi bài đào sâu về tỉ suất sinh thấp ở Việt Nam, nhà ở, chăm trẻ, việc làm và chính sách gia đình.">
+  <section class="hero"><div class="container">
+    <p class="eyebrow">Chuỗi bài đào sâu</p>
+    <h1>Ai lấy mất đứa con thứ hai?</h1>
+    <p class="lead">Người Việt đã thật sự hết muốn sinh con, hay nhiều người vẫn muốn hai con nhưng bị cản bởi nhà ở, dịch vụ chăm trẻ, việc làm và cách chia trách nhiệm trong gia đình?</p>
+    <div class="grid three">
+      <div class="card"><strong>1,90</strong><p class="muted">Tỉ suất sinh ước tính của Việt Nam năm 2026.</p></div>
+      <div class="card"><strong>2,35</strong><p class="muted">Số con kỳ vọng trung bình trong khảo sát được dẫn trong chuỗi bài.</p></div>
+      <div class="card"><strong>2036</strong><p class="muted">Thời điểm dự báo kết thúc thời kỳ dân số vàng.</p></div>
+    </div>
+  </div></section>
+  <section class="section"><div class="container">
+    <div class="section-head"><div><p class="eyebrow">Đọc theo thứ tự</p><h2>Mục lục chuỗi bài</h2></div></div>
+    <div class="series-list">
+      {posts.map((post) => (
+        <article class="card series-item">
+          <span class="pill">{post.data.seriesLabel}</span>
+          <div><h3><a href={`/posts/${post.id}/`}>{post.data.title}</a></h3><p class="muted">{post.data.description}</p></div>
+          <span class="muted">{readingMinutes(post.body)} phút</span>
+        </article>
+      ))}
+    </div>
+    <p class="muted">Cập nhật gần nhất: {posts[0] ? formatDate(posts[0].data.updatedDate || posts[0].data.pubDate) : ''}</p>
+    <Newsletter />
+  </div></section>
+</BaseLayout>

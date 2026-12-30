@@ -1,0 +1,14 @@
+---
+import { categoryBySlug, formatDate, readingMinutes } from '../lib/site';
+const { post } = Astro.props;
+const category = categoryBySlug(post.data.category);
+---
+<article class="card post-card">
+  <div>
+    {post.data.seriesLabel && <span class="pill">{post.data.seriesLabel}</span>}
+    {category && <span class="pill">{category.name}</span>}
+  </div>
+  <h3><a href={`/posts/${post.id}/`}>{post.data.title}</a></h3>
+  <p class="muted">{post.data.description}</p>
+  <div class="post-meta">{formatDate(post.data.pubDate)} · khoảng {readingMinutes(post.body)} phút đọc</div>
+</article>

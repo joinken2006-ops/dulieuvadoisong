@@ -1,0 +1,82 @@
+---
+const { slug } = Astro.props;
+const apiBase = import.meta.env.PUBLIC_API_BASE_URL || '';
+const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
+---
+<section class="card" aria-labelledby="comments-title" data-comments data-slug={slug} data-api-base={apiBase}>
+  <p class="eyebrow">Thảo luận</p>
+  <h2 id="comments-title">Bình luận</h2>
+  <p class="muted">Bình luận đầu tiên và bình luận chứa liên kết sẽ chờ kiểm duyệt. Đọc <a href="/comment-policy/">quy tắc bình luận</a> trước khi gửi.</p>
+  <div data-comment-list><p class="muted">Đang tải bình luận…</p></div>
+  <form data-comment-form>
+    <div class="grid two">
+      <label>Tên hiển thị<input name="authorName" maxlength="80" required autocomplete="name" /></label>
+      <label>Email (không hiển thị công khai)<input name="authorEmail" type="email" maxlength="160" autocomplete="email" /></label>
+    </div>
+    <label style="margin-top:1rem">Nội dung<textarea name="body" rows="5" maxlength="4000" required placeholder="Bạn đồng ý hay phản biện điểm nào? Nếu có số liệu, hãy dẫn nguồn."></textarea></label>
+    {turnstileKey && <div class="cf-turnstile" data-sitekey={turnstileKey}></div>}
+    <button class="button" type="submit" style="margin-top:1rem">Gửi bình luận</button>
+    <p class="muted" data-comment-status aria-live="polite"></p>
+  </form>
+</section>
+<script>
+  const root = document.querySelector('[data-comments]');
+  const apiBase = root?.getAttribute('data-api-base')?.replace(/\/$/, '');
+  const slug = root?.getAttribute('data-slug') || '';
+  const list = root?.querySelector('[data-comment-list]');
+  const status = root?.querySelector('[data-comment-status]');
+
+  function escapeHtml(value: unknown) {
+    return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' } as Record<string, string>)[char]);
+  }
+
+  async function loadComments() {
+    if (!list) return;
+    if (!apiBase) {
+      list.innerHTML = '<p class="muted">Bản local chưa kết nối Worker/D1 nên chưa tải bình luận thật.</p>';
+      return;
+    }
+    try {
+      const response = await fetch(`${apiBase}/api/comments?postSlug=${encodeURIComponent(slug)}`);
+      const data = await response.json();
+      if (!data.comments?.length) {
+        list.innerHTML = '<p class="muted">Chưa có bình luận được duyệt.</p>';
+        return;
+      }
+      list.innerHTML = data.comments.map((comment: any) => `
+        <article class="comment">
+          <strong>${escapeHtml(comment.authorName)}</strong>
+          <span class="muted"> · ${new Date(comment.createdAt).toLocaleDateString('vi-VN')}</span>
+          <p>${escapeHtml(comment.body).replace(/\n/g, '<br>')}</p>
+        </article>`).join('');
+    } catch {
+      list.innerHTML = '<p class="muted">Chưa tải được bình luận.</p>';
+    }
+  }
+
+  root?.querySelector('[data-comment-form]')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    if (!apiBase) {
+      if (status) status.textContent = 'Bản local chưa kết nối API. Bình luận chưa được gửi.';
+      return;
+    }
+    const payload = Object.fromEntries(new FormData(form).entries());
+    payload.postSlug = slug;
+    if (status) status.textContent = 'Đang gửi…';
+    try {
+      const response = await fetch(`${apiBase}/api/comments`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) throw new Error('failed');
+      if (status) status.textContent = 'Đã nhận bình luận. Bình luận sẽ hiển thị sau khi được duyệt.';
+      form.reset();
+    } catch {
+      if (status) status.textContent = 'Chưa gửi được bình luận. Vui lòng thử lại sau.';
+    }
+  });
+
+  loadComments();
+</script>
