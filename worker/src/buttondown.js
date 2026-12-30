@@ -40,9 +40,31 @@ export function buttondownErrorCode(data) {
   return candidates.map(sanitizedCode).find(Boolean) || null;
 }
 
+export function buttondownFirewallReasons(data) {
+  const arrays = [
+    data?.firewall_reasons,
+    data?.metadata?.firewall_reasons,
+    data?.error?.firewall_reasons,
+    data?.detail?.firewall_reasons,
+  ];
+  const reasons = [];
+  for (const array of arrays) {
+    if (!Array.isArray(array)) continue;
+    for (const item of array) {
+      const raw = typeof item === 'string' ? item : item?.code || item?.type || item?.reason;
+      const code = sanitizedCode(raw);
+      if (code && !reasons.includes(code)) reasons.push(code);
+      if (reasons.length >= 3) return reasons;
+    }
+  }
+  return reasons;
+}
+
 export function buttondownErrorStatus(httpStatus, data) {
   const code = buttondownErrorCode(data);
-  return code ? `error_${httpStatus}_${code}` : `error_${httpStatus}`;
+  const base = code ? `error_${httpStatus}_${code}` : `error_${httpStatus}`;
+  const reasons = buttondownFirewallReasons(data);
+  return reasons.length ? `${base}_${reasons.join('_')}`.slice(0, 180) : base;
 }
 
 async function buttondownRequest(fetchImpl, apiKey, payload, bypassFirewall = false) {
@@ -60,43 +82,29 @@ async function buttondownRequest(fetchImpl, apiKey, payload, bypassFirewall = fa
 }
 
 // Buttondown's firewall can reject legitimate website signups even after
-// Turnstile. Retry exactly once with its official bypass header, but only
-// after the caller reserves one slot from a strict global hourly budget
-// (Buttondown itself allows only five bypass requests/hour/newsletter).
-// The payload is unchanged: type stays "unactivated" for double opt-in and
-// the caller must not include tags.
+// Turnstile. Its bypass header is a no-op for an address blocked within the
+// previous hour, so a retry after subscriber_blocked cannot rescue that
+// address. For Turnstile-verified website signups, reserve one slot from a
+// strict global hourly budget (Buttondown allows five bypass requests/hour/
+// newsletter; caller caps at four) and send bypass on the FIRST request.
+// If no slot is available, send a normal request and do not waste a retry.
+// Payload stays type "unactivated" for double opt-in and must not include tags.
 export async function createButtondownSubscriber({ apiKey, payload, reserveBypass, fetchImpl = fetch }) {
+  let bypassFirewall = false;
+  try { bypassFirewall = Boolean(await reserveBypass?.()); } catch { bypassFirewall = false; }
+
   let response;
   try {
-    response = await buttondownRequest(fetchImpl, apiKey, payload, false);
+    response = await buttondownRequest(fetchImpl, apiKey, payload, bypassFirewall);
   } catch {
-    return { status: 'error_network', confirmationEmailSent: false };
+    return { status: bypassFirewall ? 'error_network_bypass' : 'error_network', confirmationEmailSent: false };
   }
   if (response.ok) return { status: 'pending_confirmation', confirmationEmailSent: true };
 
   const data = await response.json().catch(() => null);
-  const blocked = response.status === 400 && buttondownErrorCode(data) === 'subscriber_blocked';
-  if (!blocked) {
-    return { status: buttondownErrorStatus(response.status, data), confirmationEmailSent: false };
-  }
-
-  let reserved = false;
-  try { reserved = Boolean(await reserveBypass?.()); } catch { reserved = false; }
-  if (!reserved) {
-    return { status: 'error_400_subscriber_blocked_bypass_budget', confirmationEmailSent: false };
-  }
-
-  let retry;
-  try {
-    retry = await buttondownRequest(fetchImpl, apiKey, payload, true);
-  } catch {
-    return { status: 'error_network_bypass', confirmationEmailSent: false };
-  }
-  if (retry.ok) return { status: 'pending_confirmation', confirmationEmailSent: true };
-  const retryData = await retry.json().catch(() => null);
+  const status = buttondownErrorStatus(response.status, data);
   return {
-    status: `${buttondownErrorStatus(retry.status, retryData)}_bypass`,
+    status: bypassFirewall ? `${status}_bypass` : status,
     confirmationEmailSent: false,
   };
 }
-

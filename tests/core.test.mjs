@@ -112,6 +112,10 @@ test('Buttondown error status keeps only a sanitized provider code', () => {
   assert.equal(buttondownErrorStatus(403, { code: 'feature_disabled' }), 'error_403_feature_disabled');
   assert.equal(buttondownErrorStatus(400, { code: 'newsletter_not_accepting_subscribers' }), 'error_400_newsletter_not_accepting_subscribers');
   assert.equal(buttondownErrorStatus(400, { detail: 'private detail' }), 'error_400');
+  assert.equal(buttondownErrorStatus(400, {
+    code: 'subscriber_blocked',
+    firewall_reasons: [{ code: 'ip_blocked' }, 'risky-email', { detail: 'private' }],
+  }), 'error_400_subscriber_blocked_ip_blocked_risky_email');
 });
 
 import { createButtondownSubscriber } from '../worker/src/buttondown.js';
@@ -120,7 +124,7 @@ function fakeButtondownResponse(status, body = {}) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
 
-test('Buttondown subscriber_blocked retries once with firewall bypass and same payload', async () => {
+test('Buttondown bypass is sent on first request after reserving budget', async () => {
   const calls = [];
   const payload = buildButtondownSubscriberPayload({
     email: 'reader@example.com', source: '/', ipAddress: '203.0.113.10',
@@ -131,35 +135,35 @@ test('Buttondown subscriber_blocked retries once with firewall bypass and same p
     reserveBypass: async () => true,
     fetchImpl: async (url, options) => {
       calls.push({ url, options });
-      return calls.length === 1
-        ? fakeButtondownResponse(400, { code: 'subscriber_blocked' })
-        : fakeButtondownResponse(201, { type: 'unactivated' });
+      return fakeButtondownResponse(201, { type: 'unactivated' });
     },
   });
   assert.deepEqual(result, { status: 'pending_confirmation', confirmationEmailSent: true });
-  assert.equal(calls.length, 2);
-  assert.equal(calls[0].options.headers['x-buttondown-bypass-firewall'], undefined);
-  assert.equal(calls[1].options.headers['x-buttondown-bypass-firewall'], 'true');
-  assert.equal(calls[1].options.body, calls[0].options.body);
-  assert.equal(JSON.parse(calls[1].options.body).type, 'unactivated');
-  assert.equal('tags' in JSON.parse(calls[1].options.body), false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.headers['x-buttondown-bypass-firewall'], 'true');
+  assert.equal(JSON.parse(calls[0].options.body).type, 'unactivated');
+  assert.equal('tags' in JSON.parse(calls[0].options.body), false);
 });
 
-test('Buttondown bypass budget exhaustion does not retry', async () => {
-  let calls = 0;
+test('Buttondown budget exhaustion sends normal request and does not retry when blocked', async () => {
+  const calls = [];
   const result = await createButtondownSubscriber({
     apiKey: 'test-key',
     payload: buildButtondownSubscriberPayload({ email: 'reader@example.com', source: '/' }),
     reserveBypass: async () => false,
-    fetchImpl: async () => { calls += 1; return fakeButtondownResponse(400, { code: 'subscriber_blocked' }); },
+    fetchImpl: async (url, options) => {
+      calls.push(options);
+      return fakeButtondownResponse(400, { code: 'subscriber_blocked', firewall_reasons: ['ip_blocked'] });
+    },
   });
-  assert.equal(calls, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].headers['x-buttondown-bypass-firewall'], undefined);
   assert.deepEqual(result, {
-    status: 'error_400_subscriber_blocked_bypass_budget', confirmationEmailSent: false,
+    status: 'error_400_subscriber_blocked_ip_blocked', confirmationEmailSent: false,
   });
 });
 
-test('Buttondown bypass failure keeps sanitized detailed code', async () => {
+test('Buttondown bypass-first failure keeps sanitized detailed code and does not retry', async () => {
   let calls = 0;
   const result = await createButtondownSubscriber({
     apiKey: 'test-key',
@@ -167,23 +171,25 @@ test('Buttondown bypass failure keeps sanitized detailed code', async () => {
     reserveBypass: async () => true,
     fetchImpl: async () => {
       calls += 1;
-      return calls === 1
-        ? fakeButtondownResponse(400, { code: 'subscriber_blocked' })
-        : fakeButtondownResponse(429, { code: 'rate_limited', detail: 'private detail' });
+      return fakeButtondownResponse(429, { code: 'rate_limited', detail: 'private detail' });
     },
   });
-  assert.equal(calls, 2);
+  assert.equal(calls, 1);
   assert.deepEqual(result, { status: 'error_429_rate_limited_bypass', confirmationEmailSent: false });
 });
 
-test('Buttondown non-blocked errors do not consume bypass budget', async () => {
-  let reserved = false;
+test('Buttondown reserve failure falls back to normal first request', async () => {
+  const calls = [];
   const result = await createButtondownSubscriber({
     apiKey: 'test-key',
     payload: buildButtondownSubscriberPayload({ email: 'reader@example.com', source: '/' }),
-    reserveBypass: async () => { reserved = true; return true; },
-    fetchImpl: async () => fakeButtondownResponse(403, { code: 'feature_disabled' }),
+    reserveBypass: async () => { throw new Error('db unavailable'); },
+    fetchImpl: async (url, options) => {
+      calls.push(options);
+      return fakeButtondownResponse(403, { code: 'feature_disabled' });
+    },
   });
-  assert.equal(reserved, false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].headers['x-buttondown-bypass-firewall'], undefined);
   assert.equal(result.status, 'error_403_feature_disabled');
 });
