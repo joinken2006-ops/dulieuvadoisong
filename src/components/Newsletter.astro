@@ -14,6 +14,7 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
   </form>
   {turnstileKey && <div class="cf-turnstile" data-sitekey={turnstileKey} data-action="newsletter"></div>}
   <p class="muted" data-newsletter-status aria-live="polite"></p>
+  <p class="muted">Hoặc <a href="https://buttondown.com/vukhanh" target="_blank" rel="noopener noreferrer">đăng ký qua trang Buttondown của Góc viết Vũ Văn Khánh</a>.</p>
 </section>
 <script>
   document.querySelectorAll<HTMLFormElement>('[data-newsletter-form]').forEach((form) => {
