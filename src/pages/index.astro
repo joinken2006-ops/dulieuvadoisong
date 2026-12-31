@@ -12,7 +12,7 @@ const seriesPosts = posts.filter((post) => post.data.series === siteSettings.fea
 const populatedCategories = await getPopulatedCategories();
 const latest = [...posts].sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()).slice(0, 6);
 ---
-<BaseLayout turnstile={true}>
+<BaseLayout turnstile={siteSettings.newsletterEnabled}>
   {siteSettings.layout.showHero && (
     <section class="hero">
       <div class="container hero-grid">

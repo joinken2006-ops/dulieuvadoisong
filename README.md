@@ -190,10 +190,10 @@ Worker secrets:
 
 - Đã deploy Pages, GitHub CMS admin, API Worker, D1 và Turnstile. R2/DMCA chưa cấu hình.
 - Settings trong D1 là override cho API; trang tĩnh vẫn build từ `src/config/site.json`. Cần sync job hoặc MCP commit để đồng bộ.
-- Newsletter đã nối Buttondown; chưa tự động gửi thông báo mỗi khi đăng bài, người viết vẫn cần soạn/gửi bản tin trong Buttondown.
+- Newsletter đã nối Buttondown ở backend, nhưng đăng ký email công khai đang tạm ẩn bằng `newsletterEnabled: false` trong `src/config/site.json` để tập trung đăng bài/chia sẻ giai đoạn đầu; khối theo dõi hiển thị chuỗi bài + RSS. Bật lại bằng cách đổi cờ thành `true` (hoặc bật trong `/admin/`), deploy, rồi kiểm thử thư xác nhận tiếng Việt trước khi công bố. Chưa tự động gửi thông báo mỗi khi đăng bài.
 - Bình luận production hoạt động qua Worker + D1 + Turnstile.
 - Đã có tìm kiếm toàn văn phía trình duyệt; chưa có phân quyền nhiều tác giả. Quản lý ảnh hiện qua Sveltia CMS/Git, R2 chưa bind production.
 - Chưa có lịch sao lưu/khôi phục D1 tự động đã kiểm thử; cần export định kỳ bình luận/người đăng ký và giữ bản sao ngoài Cloudflare.
-- Zalo Bot nhận bài mới được hoãn tới khi website có độc giả; email và RSS là kênh theo dõi hiện tại.
+- Zalo Bot nhận bài mới được hoãn tới khi website có độc giả; RSS là kênh theo dõi hiện tại trong lúc đăng ký email tạm ẩn.
 - Search Console và Cloudflare Web Analytics đã cấu hình; chưa có email liên hệ công khai, DMCA thật hoặc tên miền riêng.
 - Preview draft cần branch/preview deployment riêng; Astro static hiện chỉ build bài `published`.

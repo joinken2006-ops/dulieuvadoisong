@@ -2,11 +2,11 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Newsletter from '../../components/Newsletter.astro';
-import { formatDate, readingMinutes } from '../../lib/site';
+import { formatDate, readingMinutes, siteSettings } from '../../lib/site';
 const posts = (await getCollection('posts', ({ data }) => data.status === 'published' && data.series === 'ai-lay-mat-dua-con-thu-hai'))
   .sort((a, b) => (a.data.seriesOrder ?? 99) - (b.data.seriesOrder ?? 99));
 ---
-<BaseLayout title="Ai lấy mất đứa con thứ hai?" description="Chuỗi bài đào sâu về tỉ suất sinh thấp ở Việt Nam, nhà ở, chăm trẻ, việc làm và chính sách gia đình." image="/og/series-ai-lay-mat-dua-con-thu-hai.png" imageAlt="Chuỗi bài Ai lấy mất đứa con thứ hai? — Góc viết Vũ Văn Khánh" turnstile={true}>
+<BaseLayout title="Ai lấy mất đứa con thứ hai?" description="Chuỗi bài đào sâu về tỉ suất sinh thấp ở Việt Nam, nhà ở, chăm trẻ, việc làm và chính sách gia đình." image="/og/series-ai-lay-mat-dua-con-thu-hai.png" imageAlt="Chuỗi bài Ai lấy mất đứa con thứ hai? — Góc viết Vũ Văn Khánh" turnstile={siteSettings.newsletterEnabled}>
   <section class="hero"><div class="container">
     <p class="eyebrow">Chuỗi bài đào sâu</p>
     <h1>Ai lấy mất đứa con thứ hai?</h1>

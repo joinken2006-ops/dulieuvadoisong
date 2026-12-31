@@ -158,6 +158,11 @@ collections:
           - label: Mã chuỗi bài nổi bật
             name: featuredSeriesSlug
             widget: string
+          - label: Bật đăng ký nhận bài qua email
+            name: newsletterEnabled
+            widget: boolean
+            default: false
+            hint: Tắt trong giai đoạn đầu; bật lại khi hệ thống email sẵn sàng.
           - label: Màu sắc
             name: colors
             widget: object
@@ -183,7 +188,7 @@ collections:
               - { label: Hiện khối giới thiệu, name: showHero, widget: boolean }
               - { label: Hiện chuyên mục, name: showCategories, widget: boolean }
               - { label: Hiện chuỗi nổi bật, name: showSeries, widget: boolean }
-              - { label: Hiện đăng ký bản tin, name: showNewsletter, widget: boolean }
+              - { label: Hiện khối theo dõi/đăng ký ở trang chủ, name: showNewsletter, widget: boolean }
               - { label: Hiện khối video, name: showVideo, widget: boolean }
           - label: Chuyên mục
             name: categories

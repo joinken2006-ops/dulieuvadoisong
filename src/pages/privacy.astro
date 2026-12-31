@@ -1,12 +1,18 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { siteSettings } from '../lib/site';
+const newsletterEnabled = siteSettings.newsletterEnabled;
 ---
-<BaseLayout title="Quyền riêng tư" description="Dữ liệu nào được thu thập khi đọc, bình luận và đăng ký bản tin.">
+<BaseLayout title="Quyền riêng tư" description="Dữ liệu nào được thu thập khi đọc và bình luận trên website.">
   <section class="section"><div class="narrow prose">
     <p class="eyebrow">Riêng tư</p><h1>Quyền riêng tư</h1>
-    <p>Website tĩnh không cần tài khoản để đọc bài. Khi bình luận hoặc đăng ký bản tin, hệ thống có thể lưu tên hiển thị, email, nội dung gửi, thời gian và thông tin kỹ thuật cần thiết để chống spam.</p>
-    <ul><li>Email bình luận không hiển thị công khai.</li><li>Không bán danh sách email.</li><li>Người đăng ký có thể yêu cầu hủy đăng ký.</li><li>Dữ liệu chống spam và nhật ký bảo mật chỉ giữ trong thời gian cần thiết.</li></ul>
-    <p>Bình luận và đăng ký email được lưu trong Cloudflare D1; biểu mẫu dùng Cloudflare Turnstile, trường ẩn chống bot và giới hạn tần suất theo mã băm IP. Email đăng ký, trang nguồn và địa chỉ IP của lượt đăng ký được chuyển cho Buttondown để gửi thư xác nhận, kiểm tra chống spam, quản lý đăng ký và gửi thông báo bài mới; người đọc chỉ nhận thư sau khi xác nhận theo quy trình double opt-in.</p>
+    <p>Website tĩnh không cần tài khoản để đọc bài. Khi bình luận{newsletterEnabled ? " hoặc đăng ký bản tin" : ""}, hệ thống có thể lưu tên hiển thị, email, nội dung gửi, thời gian và thông tin kỹ thuật cần thiết để chống spam.</p>
+    <ul><li>Email bình luận không hiển thị công khai.</li><li>Không bán danh sách email.</li>{newsletterEnabled && <li>Người đăng ký có thể yêu cầu hủy đăng ký.</li>}<li>Dữ liệu chống spam và nhật ký bảo mật chỉ giữ trong thời gian cần thiết.</li></ul>
+    {newsletterEnabled ? (
+      <p>Bình luận và đăng ký email được lưu trong Cloudflare D1; biểu mẫu dùng Cloudflare Turnstile, trường ẩn chống bot và giới hạn tần suất theo mã băm IP. Email đăng ký, trang nguồn và địa chỉ IP của lượt đăng ký được chuyển cho Buttondown để gửi thư xác nhận, kiểm tra chống spam, quản lý đăng ký và gửi thông báo bài mới; người đọc chỉ nhận thư sau khi xác nhận theo quy trình double opt-in.</p>
+    ) : (
+      <p>Đăng ký nhận bài qua email đang tạm dừng và website không còn nhận đăng ký email mới. Bình luận vẫn được lưu trong Cloudflare D1; biểu mẫu bình luận dùng Cloudflare Turnstile, trường ẩn chống bot và giới hạn tần suất theo mã băm IP. Dữ liệu đăng ký email đã gửi trước đây, nếu có, vẫn được xử lý theo mục đích đăng ký ban đầu và người đăng ký có thể yêu cầu hủy đăng ký hoặc xóa dữ liệu.</p>
+    )}
     <h2>Dữ liệu lưu trên trình duyệt của bạn</h2>
     <p>Website dùng <code>localStorage</code> để nhớ lựa chọn chế độ sáng/tối và cỡ chữ của người đọc. Dữ liệu này nằm trên thiết bị của bạn, không dùng để nhận diện hay theo dõi bạn giữa các website, và bạn có thể xóa bằng cách xóa dữ liệu trang trong trình duyệt.</p>
     <h2>Đăng nhập quản trị và kiểm duyệt</h2>

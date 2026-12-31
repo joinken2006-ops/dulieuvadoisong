@@ -25,7 +25,7 @@ const year = new Date().getFullYear();
         <li><a href="/copyright/">Bản quyền & DMCA</a></li>
         <li><a href="/privacy/">Quyền riêng tư</a></li>
         <li><a href="/rss.xml">RSS</a></li>
-        <li><a href="https://buttondown.com/vukhanh" target="_blank" rel="noopener noreferrer">Đăng ký qua Buttondown</a></li>
+        {siteSettings.newsletterEnabled && <li><a href="https://buttondown.com/vukhanh" target="_blank" rel="noopener noreferrer">Đăng ký qua Buttondown</a></li>}
       </ul>
     </div>
   </div>

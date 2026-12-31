@@ -1,7 +1,10 @@
 ---
+import { siteSettings } from '../lib/site';
+const newsletterEnabled = siteSettings.newsletterEnabled;
 const apiBase = import.meta.env.PUBLIC_API_BASE_URL || '';
 const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
 ---
+{newsletterEnabled ? (
 <section class="card" aria-labelledby="newsletter-title">
   <p class="eyebrow">Thư gửi bạn đọc</p>
   <h2 id="newsletter-title">Nhận bài mới qua email</h2>
@@ -16,7 +19,18 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
   <p class="muted" data-newsletter-status aria-live="polite"></p>
   <p class="muted">Hoặc <a href="https://buttondown.com/vukhanh" target="_blank" rel="noopener noreferrer">đăng ký qua trang Buttondown của Góc viết Vũ Văn Khánh</a>.</p>
 </section>
-<script>
+) : (
+<section class="card" aria-labelledby="follow-title">
+  <p class="eyebrow">Tiếp tục đọc & chia sẻ</p>
+  <h2 id="follow-title">Đọc chuỗi bài, theo dõi qua RSS</h2>
+  <p class="muted">Đăng ký nhận bài qua email đang tạm dừng trong giai đoạn đầu. Bạn vẫn có thể đọc chuỗi bài, theo dõi bài mới bằng RSS và chia sẻ bài viết cho người đang quan tâm cùng câu hỏi.</p>
+  <p>
+    <a class="button" href="/series/ai-lay-mat-dua-con-thu-hai/">Đọc chuỗi bài</a>
+    <a class="button secondary" href="/rss.xml">Theo dõi qua RSS</a>
+  </p>
+</section>
+)}
+{newsletterEnabled && <script>
   document.querySelectorAll<HTMLFormElement>('[data-newsletter-form]').forEach((form) => {
     const section = form.closest('section');
     const status = section?.querySelector('[data-newsletter-status]');
@@ -59,4 +73,5 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '';
       }
     });
   });
-</script>
+</script>}
+
