@@ -12,6 +12,6 @@ import { siteSettings } from '../lib/site';
     <ul><li>Đăng lại toàn văn hoặc phần lớn bài viết.</li><li>Dùng nội dung cho mục đích thương mại, sách, khóa học hoặc sản phẩm truyền thông.</li><li>Sửa đổi rồi trình bày như nội dung của bên khác.</li></ul>
     <h2>Báo cáo sao chép</h2>
     <p>Khi phát hiện nội dung bị sao chép, tôi sẽ lưu bằng chứng, liên hệ chủ website/hosting/nền tảng và gửi yêu cầu gỡ bỏ theo quy trình DMCA hoặc quy định pháp luật áp dụng. Badge DMCA sẽ chỉ được gắn sau khi tài khoản DMCA thật được tạo và xác minh; website không giả lập badge chính thức.</p>
-    <p>{siteSettings.contactEmail ? `Liên hệ bản quyền: ${siteSettings.contactEmail}` : 'Email liên hệ bản quyền công khai sẽ được bổ sung.'}</p>
+    {siteSettings.contactEmail ? <p>Liên hệ về bản quyền, xin phép sử dụng lại nội dung hoặc báo cáo sao chép qua email <a href={`mailto:${siteSettings.contactEmail}`}>{siteSettings.contactEmail}</a>.</p> : <p>Email liên hệ bản quyền công khai sẽ được bổ sung.</p>}
   </div></section>
 </BaseLayout>

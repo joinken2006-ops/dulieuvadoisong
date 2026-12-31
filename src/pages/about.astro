@@ -24,6 +24,6 @@ import { siteSettings } from '../lib/site';
       <li>Phản biện có dẫn chứng được hoan nghênh trong bình luận; nếu phản biện đúng, bài viết sẽ được sửa theo quy tắc trên.</li>
     </ul>
     <h2>Liên hệ</h2>
-    <p>{siteSettings.contactEmail ? `Email: ${siteSettings.contactEmail}` : 'Email liên hệ công khai sẽ được bổ sung. Trong thời gian này, bạn có thể để lại bình luận dưới bài viết liên quan.'}</p>
+    {siteSettings.contactEmail ? <p>Email liên hệ: <a href={`mailto:${siteSettings.contactEmail}`}>{siteSettings.contactEmail}</a>. Bạn cũng có thể để lại bình luận dưới bài viết liên quan.</p> : <p>Email liên hệ công khai sẽ được bổ sung. Trong thời gian này, bạn có thể để lại bình luận dưới bài viết liên quan.</p>}
   </div></section>
 </BaseLayout>

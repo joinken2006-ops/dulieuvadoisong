@@ -179,7 +179,7 @@ Worker secrets:
 - [x] Rate limit POST comments/subscribers bằng D1 theo mã băm IP.
 - [x] HSTS và CSP qua `public/_headers`; CSP vẫn cần `unsafe-inline` cho script/style inline của Astro và giao diện Sveltia CMS, nhưng script/connect/frame đã giới hạn theo nguồn thật. Turnstile chỉ tải ở trang có biểu mẫu bình luận/email.
 - [x] Cấu hình Buttondown double-opt-in; còn cần xác nhận thư thật trong hộp thư và đổi khóa sang Secret nếu chưa làm.
-- [ ] Điền email liên hệ/bản quyền thật.
+- [x] Điền email liên hệ/bản quyền thật.
 - [ ] Tạo tài khoản DMCA thật nếu muốn gắn badge; không gắn badge giả.
 - [x] Rà soát chính sách riêng tư theo email/Turnstile/localStorage/cookie kiểm duyệt thực tế; Cloudflare Web Analytics đã bật.
 - [ ] Kiểm tra bài viết, nguồn, ngày đăng và lịch phát hành.
@@ -195,5 +195,5 @@ Worker secrets:
 - Đã có tìm kiếm toàn văn phía trình duyệt; chưa có phân quyền nhiều tác giả. Quản lý ảnh hiện qua Sveltia CMS/Git, R2 chưa bind production.
 - Chưa có lịch sao lưu/khôi phục D1 tự động đã kiểm thử; cần export định kỳ bình luận/người đăng ký và giữ bản sao ngoài Cloudflare.
 - Zalo Bot nhận bài mới được hoãn tới khi website có độc giả; RSS là kênh theo dõi hiện tại trong lúc đăng ký email tạm ẩn.
-- Search Console và Cloudflare Web Analytics đã cấu hình; chưa có email liên hệ công khai, DMCA thật hoặc tên miền riêng.
+- Search Console và Cloudflare Web Analytics đã cấu hình; email liên hệ/bản quyền công khai đã bổ sung, chưa có DMCA thật hoặc tên miền riêng.
 - Preview draft cần branch/preview deployment riêng; Astro static hiện chỉ build bài `published`.
