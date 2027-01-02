@@ -30,7 +30,7 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
       <div class="media-external-inner">
         <span class="media-external-badge" aria-hidden="true">▶</span>
         <strong>{d.type === 'podcast' ? 'Podcast' : 'Video'} trên {platform}</strong>
-        <span>{needsGoogleNote ? 'Google không cho nhúng Gemini Notebook vào website khác, nên podcast mở ở tab mới bằng nút bên dưới.' : 'Nội dung này mở ở nền tảng ngoài bằng nút bên dưới.'}</span>
+        <span>{needsGoogleNote ? 'Google không cho nhúng Gemini Notebook vào website khác, nên podcast mở trong cửa sổ popup bằng nút bên dưới. Trên điện thoại, popup có thể thành tab mới.' : 'Nội dung này mở trong cửa sổ popup bằng nút bên dưới. Trên điện thoại, popup có thể thành tab mới.'}</span>
       </div>
     </div>
   ) : (
@@ -42,7 +42,7 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
   {needsGoogleNote && !audioSrc && <p class="muted media-access-note">Link Gemini Notebook cần được đặt công khai (“Anyone with a link”) thì người khác mới mở được; Google vẫn có thể yêu cầu đăng nhập. Chia sẻ notebook là chia sẻ cả nguồn tài liệu trong notebook, không chỉ riêng tập podcast.</p>}
   <p class="media-links">
     {externalOnly && d.externalUrl && (
-      <a class="button media-listen-button" href={d.externalUrl} target="_blank" rel="noopener noreferrer">
+      <a class="button media-listen-button" href={d.externalUrl} target="_blank" rel="noopener noreferrer" data-podcast-popup>
         {d.type === 'podcast' ? 'Mở podcast' : 'Mở video'} ↗
       </a>
     )}
@@ -55,6 +55,19 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
   </p>
 </article>
 <script>
+  document.querySelectorAll<HTMLAnchorElement>('[data-podcast-popup]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+      const popup = window.open(link.href, 'podcastPopup', 'popup=yes,width=980,height=760,noopener,noreferrer');
+      if (!popup) {
+        window.open(link.href, '_blank', 'noopener,noreferrer');
+      } else {
+        popup.focus();
+      }
+    });
+  });
+
   document.querySelectorAll('[data-youtube-play]').forEach((button) => {
     button.addEventListener('click', () => {
       const frame = button.closest<HTMLElement>('[data-youtube-frame]');
