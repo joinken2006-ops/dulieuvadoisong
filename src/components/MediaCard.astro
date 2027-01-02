@@ -1,0 +1,43 @@
+---
+import { extractYouTubeId, youtubeThumbnail, youtubeEmbed, youtubeWatch } from '../lib/youtube.mjs';
+const { item } = Astro.props;
+const d = item.data;
+const id = extractYouTubeId(d.youtubeUrl);
+const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d.pubDate);
+---
+<article class="card media-card">
+  {id ? (
+    <div class="media-frame" data-youtube-frame data-embed={youtubeEmbed(id)} data-title={d.title}>
+      <button type="button" class="media-play" data-youtube-play aria-label={`Phát ${d.type === 'podcast' ? 'podcast' : 'video'}: ${d.title}`}>
+        <img src={youtubeThumbnail(id)} alt="" loading="lazy" width="480" height="360" />
+        <span class="media-play-badge" aria-hidden="true">▶</span>
+        <span class="media-play-text">Bấm để phát trên YouTube</span>
+      </button>
+    </div>
+  ) : (
+    <p class="notice">Liên kết YouTube chưa hợp lệ. Hãy kiểm tra lại trong trang quản trị.</p>
+  )}
+  <p class="post-meta"><span class="pill">{d.type === 'podcast' ? 'Podcast' : 'Video'}</span> {date}{d.featured ? ' · Nổi bật' : ''}</p>
+  <h3>{d.title}</h3>
+  {d.description && <p class="muted">{d.description}</p>}
+  <p class="media-links">
+    {id && <a href={youtubeWatch(id)} target="_blank" rel="noopener noreferrer">Mở trên YouTube ↗</a>}
+    {d.externalUrl && <a href={d.externalUrl} target="_blank" rel="noopener noreferrer">Nghe/xem ở nền tảng khác ↗</a>}
+  </p>
+</article>
+<script>
+  document.querySelectorAll('[data-youtube-play]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const frame = button.closest<HTMLElement>('[data-youtube-frame]');
+      if (!frame) return;
+      const iframe = document.createElement('iframe');
+      iframe.src = `${frame.dataset.embed}&autoplay=1`;
+      iframe.title = frame.dataset.title || 'Video YouTube';
+      iframe.loading = 'lazy';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.replaceChildren(iframe);
+    }, { once: true });
+  });
+</script>

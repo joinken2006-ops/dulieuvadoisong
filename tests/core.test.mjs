@@ -193,3 +193,25 @@ test('Buttondown reserve failure falls back to normal first request', async () =
   assert.equal(calls[0].headers['x-buttondown-bypass-firewall'], undefined);
   assert.equal(result.status, 'error_403_feature_disabled');
 });
+
+import { extractYouTubeId, youtubeEmbed, youtubeThumbnail } from '../src/lib/youtube.mjs';
+
+test('YouTube URL parser accepts watch, short, shorts, live, embed and bare ID', () => {
+  const id = 'dQw4w9WgXcQ';
+  assert.equal(extractYouTubeId(`https://www.youtube.com/watch?v=${id}&t=10s`), id);
+  assert.equal(extractYouTubeId(`https://youtu.be/${id}?si=abc`), id);
+  assert.equal(extractYouTubeId(`https://www.youtube.com/shorts/${id}`), id);
+  assert.equal(extractYouTubeId(`https://www.youtube.com/live/${id}`), id);
+  assert.equal(extractYouTubeId(`https://www.youtube-nocookie.com/embed/${id}`), id);
+  assert.equal(extractYouTubeId(id), id);
+  assert.equal(youtubeEmbed(id), `https://www.youtube-nocookie.com/embed/${id}?rel=0`);
+  assert.equal(youtubeThumbnail(id), `https://i.ytimg.com/vi/${id}/hqdefault.jpg`);
+});
+
+test('YouTube URL parser rejects other hosts and malformed IDs', () => {
+  assert.equal(extractYouTubeId('https://evil.example/watch?v=dQw4w9WgXcQ'), null);
+  assert.equal(extractYouTubeId('https://www.youtube.com/watch?v=short'), null);
+  assert.equal(extractYouTubeId('https://youtu.be/'), null);
+  assert.equal(extractYouTubeId(''), null);
+  assert.equal(extractYouTubeId(null), null);
+});

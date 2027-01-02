@@ -124,6 +124,82 @@ collections:
         name: body
         widget: richtext
 
+  - name: media
+    label: Video & Podcast
+    label_singular: Video/Podcast
+    description: Thêm link YouTube để hiện ở trang Video & Podcast. Chỉ mục có trạng thái Đã xuất bản mới hiện trên website.
+    folder: src/content/media
+    create: true
+    delete: true
+    slug: "{{slug}}"
+    summary: "{{title}} — {{type}} — {{status}}"
+    sortable_fields: [pubDate, title, type, status]
+    view_filters:
+      - label: Đã xuất bản
+        field: status
+        pattern: published
+      - label: Bản nháp
+        field: status
+        pattern: draft
+      - label: Video
+        field: type
+        pattern: video
+      - label: Podcast
+        field: type
+        pattern: podcast
+    fields:
+      - label: Tiêu đề
+        name: title
+        widget: string
+        hint: Tên video/podcast hiển thị trên website.
+      - label: Loại
+        name: type
+        widget: select
+        default: video
+        options:
+          - { label: Video, value: video }
+          - { label: Podcast, value: podcast }
+      - label: Link YouTube
+        name: youtubeUrl
+        widget: string
+        hint: "Dán link YouTube: youtube.com/watch?v=..., youtu.be/..., youtube.com/shorts/... hoặc youtube.com/live/..."
+      - label: Link nền tảng khác (không bắt buộc)
+        name: externalUrl
+        widget: string
+        required: false
+        hint: Ví dụ Spotify/Apple Podcasts nếu podcast có thêm nơi nghe khác.
+      - label: Mô tả ngắn
+        name: description
+        widget: text
+        required: false
+        hint: 1–2 câu giới thiệu nội dung.
+      - label: Ngày đăng
+        name: pubDate
+        widget: datetime
+        type: date
+        format: YYYY-MM-DD
+      - label: Nổi bật (hiện trước)
+        name: featured
+        widget: boolean
+        default: false
+      - label: Thứ tự ưu tiên
+        name: order
+        widget: number
+        value_type: int
+        required: false
+        hint: Số nhỏ hiện trước. Để trống nếu không cần.
+      - label: Trạng thái
+        name: status
+        widget: select
+        default: draft
+        options:
+          - { label: Bản nháp, value: draft }
+          - { label: Đã xuất bản, value: published }
+      - label: Ghi chú thêm (không bắt buộc)
+        name: body
+        widget: richtext
+        required: false
+
   - name: settings
     label: Tùy biến website
     description: Tên trang, người viết, màu sắc, bố cục và chuyên mục.

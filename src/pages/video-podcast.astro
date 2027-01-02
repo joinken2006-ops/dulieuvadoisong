@@ -1,0 +1,37 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MediaCard from '../components/MediaCard.astro';
+
+const items = (await getCollection('media', ({ data }) => data.status === 'published'))
+  .sort((a, b) => Number(b.data.featured) - Number(a.data.featured)
+    || (a.data.order ?? 999) - (b.data.order ?? 999)
+    || b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const videos = items.filter((i) => i.data.type === 'video');
+const podcasts = items.filter((i) => i.data.type === 'podcast');
+---
+<BaseLayout title="Video & Podcast" description="Video và podcast của Vũ Văn Khánh trên YouTube: kinh tế, xã hội và đời sống nhìn từ góc cá nhân.">
+  <section class="section">
+    <div class="container">
+      <p class="eyebrow">Xem và nghe</p>
+      <h1 class="media-page-title">Video &amp; Podcast</h1>
+      <p class="lead muted">Những nội dung tôi làm ở dạng video và podcast, gom về một chỗ để bạn dễ theo dõi cùng các bài viết dài.</p>
+
+      <div class="section-head media-section-head"><div><p class="eyebrow">YouTube</p><h2>Video</h2></div></div>
+      {videos.length ? (
+        <div class="grid two">{videos.map((item) => <MediaCard item={item} />)}</div>
+      ) : (
+        <div class="card media-empty"><h3>Chưa có video nào được đăng</h3><p class="muted">Video đầu tiên sẽ xuất hiện tại đây khi tôi đăng lên YouTube.</p></div>
+      )}
+
+      <div class="section-head media-section-head"><div><p class="eyebrow">Nghe</p><h2>Podcast</h2></div></div>
+      {podcasts.length ? (
+        <div class="grid two">{podcasts.map((item) => <MediaCard item={item} />)}</div>
+      ) : (
+        <div class="card media-empty"><h3>Chưa có podcast nào được đăng</h3><p class="muted">Các tập podcast sẽ xuất hiện tại đây khi sẵn sàng.</p></div>
+      )}
+
+      <p class="muted media-privacy-note">Ảnh bìa lấy từ YouTube. Trình phát YouTube chỉ tải khi bạn bấm phát, không tự chạy.</p>
+    </div>
+  </section>
+</BaseLayout>

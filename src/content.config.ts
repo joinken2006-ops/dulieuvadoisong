@@ -21,4 +21,19 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { posts };
+const media = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/media' }),
+  schema: z.object({
+    title: z.string(),
+    type: z.enum(['video', 'podcast']).default('video'),
+    youtubeUrl: z.string(),
+    externalUrl: z.string().url().optional(),
+    description: z.string().default(''),
+    pubDate: z.coerce.date(),
+    featured: z.boolean().default(false),
+    order: z.number().optional(),
+    status: z.enum(['draft', 'published']).default('draft'),
+  }),
+});
+
+export const collections = { posts, media };
