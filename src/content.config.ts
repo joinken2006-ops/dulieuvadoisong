@@ -29,13 +29,15 @@ const media = defineCollection({
     type: z.enum(['video', 'podcast']).default('video'),
     youtubeUrl: z.string().optional().default(''),
     externalUrl: z.string().url().optional(),
+    audioUrl: z.string().url().optional(),
+    audioFile: z.string().optional(),
     description: z.string().default(''),
     pubDate: z.coerce.date(),
     featured: z.boolean().default(false),
     order: z.number().optional(),
     status: z.enum(['draft', 'published']).default('draft'),
   }).refine(hasValidMediaLink, {
-    message: 'Cần ít nhất một link YouTube hợp lệ hoặc một link podcast/nền tảng ngoài hợp lệ.',
+    message: 'Cần ít nhất một link YouTube, file/link audio, hoặc link podcast/nền tảng ngoài hợp lệ.',
   }),
 });
 

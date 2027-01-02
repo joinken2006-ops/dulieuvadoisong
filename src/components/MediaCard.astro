@@ -1,16 +1,23 @@
 ---
 import { extractYouTubeId, youtubeThumbnail, youtubeEmbed, youtubeWatch } from '../lib/youtube.mjs';
-import { externalPlatformName, isNotebookLmUrl } from '../lib/media.mjs';
+import { externalPlatformName, isNotebookLmUrl, isValidAudioSource } from '../lib/media.mjs';
 const { item } = Astro.props;
 const d = item.data;
 const id = extractYouTubeId(d.youtubeUrl);
-const externalOnly = !id && Boolean(d.externalUrl);
+const audioSrc = isValidAudioSource(d.audioFile) ? d.audioFile : (isValidAudioSource(d.audioUrl) ? d.audioUrl : '');
+const externalOnly = !id && !audioSrc && Boolean(d.externalUrl);
 const platform = d.externalUrl ? externalPlatformName(d.externalUrl) : '';
 const needsGoogleNote = d.externalUrl ? isNotebookLmUrl(d.externalUrl) : false;
 const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d.pubDate);
 ---
 <article class="card media-card">
-  {id ? (
+  {audioSrc ? (
+    <div class="media-audio-cover">
+      <span class="media-external-badge" aria-hidden="true">▶</span>
+      <strong>Nghe ngay trên website</strong>
+      <audio controls preload="none" src={audioSrc} aria-label={`Nghe podcast: ${d.title}`}></audio>
+    </div>
+  ) : id ? (
     <div class="media-frame" data-youtube-frame data-embed={youtubeEmbed(id)} data-title={d.title}>
       <button type="button" class="media-play" data-youtube-play aria-label={`Phát ${d.type === 'podcast' ? 'podcast' : 'video'}: ${d.title}`}>
         <img src={youtubeThumbnail(id)} alt="" loading="lazy" width="480" height="360" />
@@ -19,12 +26,12 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
       </button>
     </div>
   ) : externalOnly ? (
-    <div class="media-frame media-external-frame" data-external-frame data-embed={d.externalUrl} data-title={d.title}>
-      <button type="button" class="media-external-button" data-external-play aria-label={`Xem ${d.type === 'podcast' ? 'podcast' : 'video'} ngay trên website: ${d.title}`}>
+    <div class="media-frame media-external-frame">
+      <div class="media-external-inner">
         <span class="media-external-badge" aria-hidden="true">▶</span>
         <strong>{d.type === 'podcast' ? 'Podcast' : 'Video'} trên {platform}</strong>
-        <span>Bấm để xem/nghe ngay trên website. Nếu khung trống hoặc bị chặn, hãy dùng nút Mở podcast bên dưới.</span>
-      </button>
+        <span>{needsGoogleNote ? 'Google không cho nhúng Gemini Notebook vào website khác, nên podcast mở ở tab mới bằng nút bên dưới.' : 'Nội dung này mở ở nền tảng ngoài bằng nút bên dưới.'}</span>
+      </div>
     </div>
   ) : (
     <p class="notice">Liên kết chưa hợp lệ. Hãy kiểm tra lại trong trang quản trị.</p>
@@ -32,7 +39,7 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
   <p class="post-meta"><span class="pill">{d.type === 'podcast' ? 'Podcast' : 'Video'}</span> {date}{d.featured ? ' · Nổi bật' : ''}</p>
   <h3>{d.title}</h3>
   {d.description && <p class="muted">{d.description}</p>}
-  {needsGoogleNote && <p class="muted media-access-note">Link cần được đặt ở chế độ công khai để mọi người xem được. Nếu chưa công khai, Google có thể yêu cầu đăng nhập hoặc quyền truy cập.</p>}
+  {needsGoogleNote && !audioSrc && <p class="muted media-access-note">Link Gemini Notebook cần được đặt công khai (“Anyone with a link”) thì người khác mới mở được; Google vẫn có thể yêu cầu đăng nhập. Chia sẻ notebook là chia sẻ cả nguồn tài liệu trong notebook, không chỉ riêng tập podcast.</p>}
   <p class="media-links">
     {externalOnly && d.externalUrl && (
       <a class="button media-listen-button" href={d.externalUrl} target="_blank" rel="noopener noreferrer">
@@ -59,21 +66,6 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
       iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
       iframe.allowFullscreen = true;
       iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-      frame.replaceChildren(iframe);
-    }, { once: true });
-  });
-  document.querySelectorAll('[data-external-play]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const frame = button.closest<HTMLElement>('[data-external-frame]');
-      if (!frame?.dataset.embed) return;
-      const iframe = document.createElement('iframe');
-      iframe.src = frame.dataset.embed;
-      iframe.title = frame.dataset.title || 'Podcast';
-      iframe.loading = 'lazy';
-      iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
-      iframe.allowFullscreen = true;
-      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-      frame.classList.add('media-external-loaded');
       frame.replaceChildren(iframe);
     }, { once: true });
   });

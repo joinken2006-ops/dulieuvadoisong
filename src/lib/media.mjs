@@ -1,8 +1,10 @@
 import { extractYouTubeId } from './youtube.mjs';
 
-export function hasValidMediaLink({ youtubeUrl = '', externalUrl = '' } = {}) {
+export function hasValidMediaLink({ youtubeUrl = '', externalUrl = '', audioUrl = '', audioFile = '' } = {}) {
   const youtube = String(youtubeUrl || '').trim();
   const external = String(externalUrl || '').trim();
+  const audio = String(audioUrl || audioFile || '').trim();
+  if (audio && isValidAudioSource(audio)) return true;
   if (youtube && extractYouTubeId(youtube)) return true;
   if (!external) return false;
   try {
@@ -19,6 +21,8 @@ export function isNotebookLmUrl(value = '') {
     return host === 'notebooklm.link.google'
       || host === 'notebooklm.google.com'
       || host.endsWith('.notebooklm.google.com')
+      || host === 'notebook.google.com'
+      || host.endsWith('.notebook.google.com')
       || host === 'gemini.google.com';
   } catch {
     return false;
@@ -35,5 +39,17 @@ export function externalPlatformName(value = '') {
     return host;
   } catch {
     return 'nền tảng ngoài';
+  }
+}
+
+export function isValidAudioSource(value = '') {
+  const audio = String(value || '').trim();
+  if (!audio) return false;
+  if (audio.startsWith('/uploads/') && !audio.includes('..')) return true;
+  try {
+    const url = new URL(audio);
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    return false;
   }
 }

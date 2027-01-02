@@ -127,7 +127,7 @@ collections:
   - name: media
     label: Video & Podcast
     label_singular: Video/Podcast
-    description: Thêm link YouTube hoặc link podcast ngoài (Gemini Notebook/NotebookLM, Spotify, Apple Podcasts...) để hiện ở trang Video & Podcast. Chỉ mục có trạng thái Đã xuất bản mới hiện trên website.
+    description: Chỉ cần copy/paste link YouTube hoặc link podcast ngoài (Gemini Notebook/NotebookLM, Spotify, Apple Podcasts...). Chỉ mục Đã xuất bản mới hiện trên website. Link Gemini Notebook mở ở tab mới vì Google không cho nhúng vào web khác.
     folder: src/content/media
     create: true
     delete: true
@@ -168,7 +168,7 @@ collections:
         name: externalUrl
         widget: string
         required: false
-        hint: "Dán link Gemini Notebook/NotebookLM, Spotify, Apple Podcasts hoặc nền tảng nghe khác. Podcast có thể chỉ điền ô này, không cần link YouTube. Cần ít nhất một trong hai ô link."
+        hint: "Dán link Gemini Notebook/NotebookLM, Spotify, Apple Podcasts hoặc nền tảng nghe khác. Link này mở ở tab mới, không nhúng trực tiếp được. Cần ít nhất một link/file hợp lệ."
       - label: Mô tả ngắn
         name: description
         widget: text
