@@ -1,5 +1,6 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { hasValidMediaLink } from './lib/media.mjs';
 
 const posts = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/posts' }),
@@ -26,13 +27,15 @@ const media = defineCollection({
   schema: z.object({
     title: z.string(),
     type: z.enum(['video', 'podcast']).default('video'),
-    youtubeUrl: z.string(),
+    youtubeUrl: z.string().optional().default(''),
     externalUrl: z.string().url().optional(),
     description: z.string().default(''),
     pubDate: z.coerce.date(),
     featured: z.boolean().default(false),
     order: z.number().optional(),
     status: z.enum(['draft', 'published']).default('draft'),
+  }).refine(hasValidMediaLink, {
+    message: 'Cần ít nhất một link YouTube hợp lệ hoặc một link podcast/nền tảng ngoài hợp lệ.',
   }),
 });
 

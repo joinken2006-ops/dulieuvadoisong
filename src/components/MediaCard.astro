@@ -1,8 +1,12 @@
 ---
 import { extractYouTubeId, youtubeThumbnail, youtubeEmbed, youtubeWatch } from '../lib/youtube.mjs';
+import { externalPlatformName, isNotebookLmUrl } from '../lib/media.mjs';
 const { item } = Astro.props;
 const d = item.data;
 const id = extractYouTubeId(d.youtubeUrl);
+const externalOnly = !id && Boolean(d.externalUrl);
+const platform = d.externalUrl ? externalPlatformName(d.externalUrl) : '';
+const needsGoogleNote = d.externalUrl ? isNotebookLmUrl(d.externalUrl) : false;
 const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d.pubDate);
 ---
 <article class="card media-card">
@@ -14,15 +18,33 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
         <span class="media-play-text">Bấm để phát trên YouTube</span>
       </button>
     </div>
+  ) : externalOnly ? (
+    <div class="media-frame media-external-frame" data-external-frame data-embed={d.externalUrl} data-title={d.title}>
+      <button type="button" class="media-external-button" data-external-play aria-label={`Xem ${d.type === 'podcast' ? 'podcast' : 'video'} ngay trên website: ${d.title}`}>
+        <span class="media-external-badge" aria-hidden="true">▶</span>
+        <strong>{d.type === 'podcast' ? 'Podcast' : 'Video'} trên {platform}</strong>
+        <span>Bấm để xem/nghe ngay trên website. Nếu khung trống hoặc bị chặn, hãy dùng nút Mở podcast bên dưới.</span>
+      </button>
+    </div>
   ) : (
-    <p class="notice">Liên kết YouTube chưa hợp lệ. Hãy kiểm tra lại trong trang quản trị.</p>
+    <p class="notice">Liên kết chưa hợp lệ. Hãy kiểm tra lại trong trang quản trị.</p>
   )}
   <p class="post-meta"><span class="pill">{d.type === 'podcast' ? 'Podcast' : 'Video'}</span> {date}{d.featured ? ' · Nổi bật' : ''}</p>
   <h3>{d.title}</h3>
   {d.description && <p class="muted">{d.description}</p>}
+  {needsGoogleNote && <p class="muted media-access-note">Link cần được đặt ở chế độ công khai để mọi người xem được. Nếu chưa công khai, Google có thể yêu cầu đăng nhập hoặc quyền truy cập.</p>}
   <p class="media-links">
+    {externalOnly && d.externalUrl && (
+      <a class="button media-listen-button" href={d.externalUrl} target="_blank" rel="noopener noreferrer">
+        {d.type === 'podcast' ? 'Mở podcast' : 'Mở video'} ↗
+      </a>
+    )}
     {id && <a href={youtubeWatch(id)} target="_blank" rel="noopener noreferrer">Mở trên YouTube ↗</a>}
-    {d.externalUrl && <a href={d.externalUrl} target="_blank" rel="noopener noreferrer">Nghe/xem ở nền tảng khác ↗</a>}
+    {!externalOnly && d.externalUrl && (
+      <a href={d.externalUrl} target="_blank" rel="noopener noreferrer">
+        {d.type === 'podcast' ? `Nghe trên ${platform}` : `Xem trên ${platform}`} ↗
+      </a>
+    )}
   </p>
 </article>
 <script>
@@ -37,6 +59,21 @@ const date = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit'
       iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
       iframe.allowFullscreen = true;
       iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.replaceChildren(iframe);
+    }, { once: true });
+  });
+  document.querySelectorAll('[data-external-play]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const frame = button.closest<HTMLElement>('[data-external-frame]');
+      if (!frame?.dataset.embed) return;
+      const iframe = document.createElement('iframe');
+      iframe.src = frame.dataset.embed;
+      iframe.title = frame.dataset.title || 'Podcast';
+      iframe.loading = 'lazy';
+      iframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.classList.add('media-external-loaded');
       frame.replaceChildren(iframe);
     }, { once: true });
   });

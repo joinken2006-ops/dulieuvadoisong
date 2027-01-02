@@ -127,7 +127,7 @@ collections:
   - name: media
     label: Video & Podcast
     label_singular: Video/Podcast
-    description: Thêm link YouTube để hiện ở trang Video & Podcast. Chỉ mục có trạng thái Đã xuất bản mới hiện trên website.
+    description: Thêm link YouTube hoặc link podcast ngoài (Gemini Notebook/NotebookLM, Spotify, Apple Podcasts...) để hiện ở trang Video & Podcast. Chỉ mục có trạng thái Đã xuất bản mới hiện trên website.
     folder: src/content/media
     create: true
     delete: true
@@ -159,15 +159,16 @@ collections:
         options:
           - { label: Video, value: video }
           - { label: Podcast, value: podcast }
-      - label: Link YouTube
+      - label: Link YouTube (không bắt buộc nếu có link podcast ngoài)
         name: youtubeUrl
         widget: string
-        hint: "Dán link YouTube: youtube.com/watch?v=..., youtu.be/..., youtube.com/shorts/... hoặc youtube.com/live/..."
-      - label: Link nền tảng khác (không bắt buộc)
+        required: false
+        hint: "Dán link YouTube nếu có: youtube.com/watch?v=..., youtu.be/..., youtube.com/shorts/... hoặc youtube.com/live/... Podcast chỉ có link ngoài thì để trống ô này."
+      - label: Link podcast / nền tảng ngoài
         name: externalUrl
         widget: string
         required: false
-        hint: Ví dụ Spotify/Apple Podcasts nếu podcast có thêm nơi nghe khác.
+        hint: "Dán link Gemini Notebook/NotebookLM, Spotify, Apple Podcasts hoặc nền tảng nghe khác. Podcast có thể chỉ điền ô này, không cần link YouTube. Cần ít nhất một trong hai ô link."
       - label: Mô tả ngắn
         name: description
         widget: text

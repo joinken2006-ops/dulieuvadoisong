@@ -9,7 +9,7 @@ Kiến trúc: **Astro static + Git content + Cloudflare Pages + Workers API + D1
 - Trang chủ cá nhân, chuyên mục, trang chuỗi “Ai lấy mất đứa con thứ hai?”, trang bài viết.
 - Bài mở đầu + 8 bài chính đã tách từ `../your_files/chuoi-bai-viet-dao-sau-ti-suat-sinh-thap-viet-nam.md`.
 - Trang giới thiệu, chính sách bình luận, bản quyền/DMCA, quyền riêng tư, 404.
-- Trang `/video-podcast/` gom Video & Podcast từ link YouTube (watch/youtu.be/shorts/live), ảnh bìa + bấm mới tải trình phát youtube-nocookie, không tự chạy. Thêm/sửa/xóa trong `/admin/` mục **Video & Podcast** (collection `src/content/media/`, chỉ `published` mới hiện).
+- Trang `/video-podcast/` gom Video & Podcast từ link YouTube (watch/youtu.be/shorts/live) hoặc link podcast ngoài như Gemini Notebook/NotebookLM, Spotify, Apple Podcasts. Nội dung YouTube có ảnh bìa + bấm mới tải trình phát youtube-nocookie, không tự chạy; podcast ngoài có khung bấm-mới-tải để xem/nghe ngay trên web (CSP chỉ mở notebooklm.link.google và notebooklm.google.com cho Gemini Notebook) kèm nút Mở podcast mở tab mới nếu Google chặn nhúng; link NotebookLM cần đặt công khai. Thêm/sửa/xóa trong `/admin/` mục **Video & Podcast** (collection `src/content/media/`, chỉ `published` mới hiện).
 - SEO/chia sẻ: canonical, Open Graph/Twitter PNG 1200×630 cho trang chủ, chuỗi bài và từng bài hiện có, JSON-LD, sitemap có `lastmod`, RSS và robots.txt. Chuyên mục chưa có bài đã xuất bản được ẩn khỏi điều hướng/trang chủ/footer/sitemap và tự hiện lại khi có bài.
 - Cấu hình tùy biến tại `src/config/site.json`: tên trang, khẩu hiệu, tác giả, màu, bố cục, chuyên mục ẩn/hiện và thứ tự.
 - Trang `/admin/` là Sveltia CMS, đăng nhập bằng GitHub OAuth qua Worker `vuvankhanh-cms-auth`; chạm logo 5 lần là lối tắt vào admin.

@@ -10,7 +10,7 @@ const items = (await getCollection('media', ({ data }) => data.status === 'publi
 const videos = items.filter((i) => i.data.type === 'video');
 const podcasts = items.filter((i) => i.data.type === 'podcast');
 ---
-<BaseLayout title="Video & Podcast" description="Video và podcast của Vũ Văn Khánh trên YouTube: kinh tế, xã hội và đời sống nhìn từ góc cá nhân.">
+<BaseLayout title="Video & Podcast" description="Video và podcast của Vũ Văn Khánh: kinh tế, xã hội và đời sống nhìn từ góc cá nhân.">
   <section class="section">
     <div class="container">
       <p class="eyebrow">Xem và nghe</p>
@@ -31,7 +31,7 @@ const podcasts = items.filter((i) => i.data.type === 'podcast');
         <div class="card media-empty"><h3>Chưa có podcast nào được đăng</h3><p class="muted">Các tập podcast sẽ xuất hiện tại đây khi sẵn sàng.</p></div>
       )}
 
-      <p class="muted media-privacy-note">Ảnh bìa lấy từ YouTube. Trình phát YouTube chỉ tải khi bạn bấm phát, không tự chạy.</p>
+      <p class="muted media-privacy-note">Ảnh bìa YouTube chỉ hiện với nội dung có link YouTube; trình phát chỉ tải khi bạn bấm phát. Podcast ở nền tảng ngoài có thể xem/nghe trong khung trên website khi bấm phát; nếu nền tảng chặn nhúng, nút Mở podcast sẽ mở trong tab mới.</p>
     </div>
   </section>
 </BaseLayout>

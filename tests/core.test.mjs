@@ -215,3 +215,20 @@ test('YouTube URL parser rejects other hosts and malformed IDs', () => {
   assert.equal(extractYouTubeId(''), null);
   assert.equal(extractYouTubeId(null), null);
 });
+
+import { hasValidMediaLink, isNotebookLmUrl, externalPlatformName } from '../src/lib/media.mjs';
+
+test('media links allow external-only podcast without YouTube', () => {
+  assert.equal(hasValidMediaLink({ externalUrl: 'https://notebooklm.link.google/N5oTBrC4y6yU' }), true);
+  assert.equal(hasValidMediaLink({ youtubeUrl: '', externalUrl: 'https://open.spotify.com/episode/example' }), true);
+  assert.equal(hasValidMediaLink({ youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' }), true);
+  assert.equal(hasValidMediaLink({}), false);
+  assert.equal(hasValidMediaLink({ youtubeUrl: 'https://example.com/not-youtube' }), false);
+  assert.equal(hasValidMediaLink({ externalUrl: 'javascript:alert(1)' }), false);
+});
+
+test('NotebookLM links are recognised for platform label and Google note', () => {
+  assert.equal(isNotebookLmUrl('https://notebooklm.link.google/N5oTBrC4y6yU'), true);
+  assert.equal(externalPlatformName('https://notebooklm.link.google/N5oTBrC4y6yU'), 'Gemini Notebook');
+  assert.equal(isNotebookLmUrl('https://open.spotify.com/episode/example'), false);
+});
